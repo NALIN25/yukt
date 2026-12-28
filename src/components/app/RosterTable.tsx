@@ -84,12 +84,12 @@ export function RosterTable({ rows }: { rows: RosterRow[] }) {
   return (
     <ul className="settle -my-4 divide-y">
       {rows.map(({ person, platforms, followers, managed, hired, todo }) => (
-        <li key={person.user_id} className="grid items-center gap-x-6 gap-y-3 py-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,2fr)_8.5rem]">
+        <li key={person.user_id} className="grid items-center gap-x-6 gap-y-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.25fr)_minmax(0,2fr)_8.5rem]">
           <div className="flex min-w-0 items-center gap-3">
             <Face person={person} size={44} />
             <div className="min-w-0"><Link to={`/dashboard/people/${person.user_id}`} className="block truncate rounded font-medium hover:underline">{person.name}</Link><p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">{platforms.slice(0, 4).map((p) => <PlatformIcon key={p} id={p} size={18} className="rounded" />)}<span className="ml-0.5 truncate">{compact(followers)}{managed && `, you are ${TEAM_ROLES[managed.role].name.toLowerCase()}`}</span></p></div>
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 sm:order-last sm:col-span-2 xl:order-none xl:col-span-1">
             <dl className="grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-4">
               {managed && <>
                 <Fact label="Views, 30 days">{compact(managed.views)}{managed.trend !== null && Math.abs(managed.trend) >= 1 && <span className={managed.trend > 0 ? "ml-1.5 text-sm text-success" : "ml-1.5 text-sm text-destructive"}>{managed.trend > 0 ? "+" : "−"}{Math.min(999, Math.abs(managed.trend)).toFixed(0)}%</span>}</Fact>
@@ -106,8 +106,8 @@ export function RosterTable({ rows }: { rows: RosterRow[] }) {
             </dl>
             {todo.length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{todo.map((t) => <Tag key={t} tone="wait">{t}</Tag>)}</p>}
           </div>
-          {managed ? <Button size="sm" className="justify-self-start lg:justify-self-end" onClick={() => { switchTo(person.user_id); go("/dashboard"); }}>Open account<ArrowRight /></Button>
-            : <Button asChild size="sm" variant="outline" className="justify-self-start lg:justify-self-end"><Link to="/dashboard/contracts">Contracts</Link></Button>}
+          {managed ? <Button size="sm" className="justify-self-start sm:justify-self-end" onClick={() => { switchTo(person.user_id); go("/dashboard"); }}>Open account<ArrowRight /></Button>
+            : <Button asChild size="sm" variant="outline" className="justify-self-start sm:justify-self-end"><Link to="/dashboard/contracts">Contracts</Link></Button>}
         </li>
       ))}
     </ul>

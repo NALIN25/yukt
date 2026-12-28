@@ -82,6 +82,9 @@
   .prose-yukt strong { @apply font-semibold; }
 }
 
+/* Netlify shows a badge in the bottom right corner on free plans. Our own buttons there move up to make room. */
+body:has(#nl-badge-frame) { --badge: 3.75rem; }
+
 /* Motion. Every page settles in, sections follow one after another, and home page sections appear on scroll. */
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
 @keyframes fade { from { opacity: 0; } }

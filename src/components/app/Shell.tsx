@@ -194,9 +194,9 @@ export default function Shell() {
       <main id="main" tabIndex={-1} className="mx-auto max-w-[1180px] px-4 pb-28 pt-7 focus-visible:ring-0 focus-visible:ring-offset-0 md:px-8 lg:pb-24">
         <ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><div className="settle"><Outlet /></div></Suspense></ErrorBoundary>
       </main>
-      <Button onClick={() => openAssistant()} className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-30 h-12 w-12 rounded-full p-0 sm:w-auto sm:px-5 shadow-lg transition-transform hover:-translate-y-0.5 lg:bottom-6 lg:right-6"><Sparkles /><span className="max-sm:sr-only">Ask AI</span></Button>
+      <Button onClick={() => openAssistant()} className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom)+var(--badge,0px))] right-4 z-30 h-12 w-12 rounded-full p-0 sm:w-auto sm:px-5 shadow-lg transition-transform hover:-translate-y-0.5 lg:bottom-[calc(1.5rem+var(--badge,0px))] lg:right-6"><Sparkles /><span className="max-sm:sr-only">Ask AI</span></Button>
 
-      <nav aria-label="Shortcuts" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <nav aria-label="Shortcuts" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card pb-[calc(env(safe-area-inset-bottom)+var(--badge,0px))] lg:hidden">
         {TABS.map(([to, name, Icon]) => (
           <NavLink key={to} to={to} end={to === "/dashboard"} className={({ isActive }) => cn("relative flex flex-col items-center gap-0.5 py-2 text-xs focus-visible:ring-inset", isActive ? "font-semibold text-primary" : "text-muted-foreground")}>
             <Icon className="h-5 w-5" aria-hidden />{name}

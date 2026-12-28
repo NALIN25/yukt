@@ -121,7 +121,7 @@ export default function Landing() {
             <div className="rise absolute -bottom-10 left-5 w-[17rem] max-w-[calc(100%-2.5rem)] lg:-left-10 lg:bottom-14" style={{ "--delay": "700ms" } as React.CSSProperties}>
               <Slip><div className="flex items-center gap-3"><PlatformIcon id="instagram" size={34} /><div><p className="font-heading text-2xl font-semibold leading-none">1,42,500</p><p className="mt-1 text-sm text-muted-foreground">views on this week's reel</p></div></div></Slip>
             </div>
-            <div className="rise absolute right-5 top-5 hidden w-[16.5rem] sm:block lg:right-8 lg:top-8" style={{ "--delay": "1100ms" } as React.CSSProperties}>
+            <div className="rise absolute left-5 top-5 hidden w-[16.5rem] sm:block lg:-left-10 lg:top-10" style={{ "--delay": "1100ms" } as React.CSSProperties}>
               <Slip><p className="text-sm text-muted-foreground">Approved by the brand</p><p className="mt-0.5 font-heading text-2xl font-semibold">₹31,500 on its way</p></Slip>
             </div>
           </div>
@@ -146,9 +146,9 @@ export default function Landing() {
                 <ul className="mt-6 max-w-lg divide-y border-y">{side.points.map((p) => <li key={p} className="py-3.5">{p}</li>)}</ul>
                 <Button size="lg" variant="outline" className="mt-7 h-12 text-base" onClick={() => tryDemo(side.role)}>Try it as a {side.role}<ArrowRight /></Button>
               </div>
-              <div className="fade relative pb-24 sm:pb-16 lg:pl-10">
-                <Photo id={side.photo} alt={side.alt} className="aspect-[4/3.4] w-full rounded-2xl" />
-                <Slip className="rise absolute bottom-0 left-4 right-4 sm:left-auto sm:right-6 sm:w-[21rem] lg:left-0 lg:right-auto">{side.card}<p className="mt-2 text-xs text-muted-foreground">Example figures</p></Slip>
+              <div className="fade relative pb-28 lg:pl-16">
+                <Photo id={side.photo} alt={side.alt} className={cn("aspect-[4/3.6] w-full rounded-2xl", side.role === "manager" && "object-right")} />
+                <Slip className="rise absolute bottom-0 left-4 right-4 sm:left-auto sm:right-6 sm:w-[19rem] lg:left-0 lg:right-auto">{side.card}<p className="mt-2 text-xs text-muted-foreground">Example figures</p></Slip>
               </div>
             </div>
           </div>
