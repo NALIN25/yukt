@@ -1,90 +1,118 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import type { User, Session } from '@supabase/supabase-js';
+import type { User } from "@supabase/supabase-js";
+import { useQueryClient } from "@tanstack/react-query";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { demoUser, startDemo } from "@/lib/demo";
+import { demoRole, setDemo, store, useList, type DemoRole } from "@/lib/store";
+import type { Profile, TeamMember, TeamRole } from "@/lib/types";
 
-type AppRole = 'creator' | 'brand';
-
-interface Profile {
-  id: string;
-  user_id: string;
-  name: string;
-  avatar_url: string | null;
-  role: AppRole;
-  gstin: string | null;
-  upi_id: string | null;
-  vibe_score: number;
-}
-
-interface AuthContextType {
-  user: User | null;
-  session: Session | null;
+interface Auth {
+  /** Signed-in person's id, or the demo person's. */
+  userId: string | null;
+  email: string | null;
   profile: Profile | null;
+  profileError: boolean;
   loading: boolean;
+  demo: DemoRole | null;
+  recovering: boolean;
+  enterDemo: (role: DemoRole) => void;
   signOut: () => Promise<void>;
+  reloadProfile: () => Promise<void>;
+  doneRecovering: () => void;
 }
-
-const AuthContext = createContext<AuthContextType>({
-  user: null,
-  session: null,
-  profile: null,
-  loading: true,
-  signOut: async () => {},
-});
-
+const AuthContext = createContext<Auth>(null!);
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const client = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
+  const [ready, setReady] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const [demo, setDemoState] = useState<DemoRole | null>(demoRole());
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  const fetchProfile = async (userId: string) => {
-    const { data } = await supabase
-      .from('profiles')
-      .select('*')
-      .eq('user_id', userId)
-      .single();
-    setProfile(data as Profile | null);
-  };
+  const [profileError, setProfileError] = useState(false);
 
   useEffect(() => {
-    // Set up auth listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        setSession(session);
-        setUser(session?.user ?? null);
-        if (session?.user) {
-          // Use setTimeout to avoid Supabase deadlock
-          setTimeout(() => fetchProfile(session.user.id), 0);
-        } else {
-          setProfile(null);
-        }
-        setLoading(false);
-      }
-    );
-
-    // Then check existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      setUser(session?.user ?? null);
-      if (session?.user) {
-        fetchProfile(session.user.id);
-      }
-      setLoading(false);
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "PASSWORD_RECOVERY") setRecovering(true);
+      setUser((old) => (old?.id === session?.user?.id ? old : session?.user ?? null));
+      setReady(true);
     });
-
-    return () => subscription.unsubscribe();
+    return () => data.subscription.unsubscribe();
   }, []);
 
-  const signOut = async () => {
-    await supabase.auth.signOut();
+  const userId = demo ? demoUser[demo] : user?.id ?? null;
+  const reloadProfile = useCallback(async () => {
+    if (!userId) return setProfile(null);
+    try {
+      const [p] = await store().list("profiles", { eq: { user_id: userId } });
+      setProfile(p ?? null);
+      setProfileError(!p);
+    } catch {
+      setProfileError(true);
+    }
+  }, [userId]);
+  useEffect(() => {
     setProfile(null);
-  };
+    setProfileError(false);
+    void reloadProfile();
+  }, [reloadProfile]);
 
-  return (
-    <AuthContext.Provider value={{ user, session, profile, loading, signOut }}>
-      {children}
-    </AuthContext.Provider>
+  const enterDemo = useCallback((role: DemoRole) => {
+    setDemo(role);
+    startDemo(role);
+    client.clear();
+    setDemoState(role);
+  }, [client]);
+  const signOut = useCallback(async () => {
+    if (demoRole()) {
+      setDemo(null);
+      setDemoState(null);
+    } else await supabase.auth.signOut();
+    client.clear();
+  }, [client]);
+
+  const value = useMemo<Auth>(
+    () => ({
+      userId, email: demo ? null : user?.email ?? null, demo, recovering, enterDemo, signOut, reloadProfile, profileError,
+      profile: profile?.user_id === userId ? profile : null,
+      loading: demo ? !profile : !ready || (!!user && profile?.user_id !== userId && !profileError),
+      doneRecovering: () => setRecovering(false),
+    }),
+    [userId, demo, user, recovering, enterDemo, signOut, reloadProfile, profile, profileError, ready],
   );
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/** Whose accounts are on screen: your own, or those of someone whose team you are on. */
+interface Workspace {
+  ownerId: string;
+  owner: Profile;
+  isMine: boolean;
+  role: TeamRole | "owner";
+  canEdit: boolean;
+  canSeeMoney: boolean;
+  options: { id: string; name: string }[];
+  switchTo: (id: string) => void;
+}
+const WorkspaceContext = createContext<Workspace>(null!);
+export const useWorkspace = () => useContext(WorkspaceContext);
+
+export function WorkspaceProvider({ children }: { children: ReactNode }) {
+  const { userId, profile } = useAuth();
+  const [chosen, setChosen] = useState<string | null>(null);
+  const { rows: teams } = useList("team_members", { eq: { member_id: userId, status: "active" } });
+  const { rows: owners } = useList("profiles", { in: ["user_id", teams.map((t: TeamMember) => t.owner_id)] });
+  const value = useMemo<Workspace>(() => {
+    const team = teams.find((t) => t.owner_id === chosen);
+    const other = team && owners.find((p) => p.user_id === chosen);
+    const role = other ? team.role : "owner";
+    return {
+      ownerId: other ? other.user_id : userId!, owner: other || profile!, isMine: !other, role,
+      canEdit: role !== "analyst", canSeeMoney: role !== "editor",
+      options: [{ id: userId!, name: "My accounts" }, ...owners.map((p) => ({ id: p.user_id, name: p.name }))],
+      switchTo: setChosen,
+    };
+  }, [teams, owners, chosen, userId, profile]);
+  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

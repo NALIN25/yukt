@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Netlify and Supabase local state
+.netlify
+supabase/.temp

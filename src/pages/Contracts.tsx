@@ -1,191 +1,103 @@
-import { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, IndianRupee, Clock, CheckCircle, Shield, Plus, ChevronDown, ChevronUp, Bell, Lock, Unlock, Send } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Progress } from '@/components/ui/progress';
-import { toast } from 'sonner';
-import { useAuth } from '@/contexts/AuthContext';
-import { formatINR } from '@/lib/mock-data';
-import { useNotifications } from '@/hooks/useNotifications';
+import { Check, ExternalLink, FileSignature, MessageCircle } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { toast } from "sonner";
+import { Empty, Face, Field, Loading, Modal, PageHeader, Problem, Segmented, Submit, Tag } from "@/components/app/bits";
+import { useMessage } from "@/components/app/people";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { useAuth, useWorkspace } from "@/contexts/AuthContext";
+import { cleanUrl, due, inr, longDate, shortDate } from "@/lib/format";
+import { sum } from "@/lib/stats";
+import { store, useAction, useList } from "@/lib/store";
+import type { Contract, Milestone, Profile } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
-interface Milestone { id: string; title: string; percentage: number; amount: number; status: 'pending' | 'in_review' | 'approved' | 'paid'; }
-interface Contract { id: string; title: string; brand: string; creator: string; creatorAvatar: string; totalAmount: number; status: 'draft' | 'active' | 'completed'; escrowStatus: 'none' | 'escrowed' | 'partial' | 'released'; guidelines: string; milestones: Milestone[]; deadline: string; }
+const STATUS = { draft: ["Offer", "wait"], active: ["Active", "good"], completed: ["Finished", "neutral"], cancelled: ["Declined", "neutral"] } as const;
+const STEP = { pending: ["To do", "neutral"], in_review: ["Waiting for review", "wait"], approved: ["Approved, to be paid", "brand"], paid: ["Paid", "good"] } as const;
+const move = (milestone: string, action: string, extra: Record<string, string> = {}) => store().call("update_milestone", { milestone, action, link: null, comment: null, ...extra });
 
-const CONTRACTS: Contract[] = [
-  { id: '1', title: 'Summer Skincare Drop — Reel Series', brand: 'GlowUp India', creator: 'Priya Sharma', creatorAvatar: '👩🏽', totalAmount: 50000, status: 'active', escrowStatus: 'escrowed', guidelines: '• 30-60s vertical reel\n• Mention SPF50 product name 2x\n• Brand logo in first 3 seconds\n• Use trending audio\n• CTA: "Link in bio"', deadline: '2026-04-15', milestones: [{ id: 'm1', title: 'Script Approval', percentage: 30, amount: 15000, status: 'approved' }, { id: 'm2', title: 'Go Live', percentage: 70, amount: 35000, status: 'pending' }] },
-  { id: '2', title: 'Chai Pe Charcha — Episode 3', brand: 'ChaiBrew Co', creator: 'Arjun Patel', creatorAvatar: '👨🏽', totalAmount: 80000, status: 'active', escrowStatus: 'partial', guidelines: '• 5-7 min YouTube video\n• Product placement in first 60s\n• Mention discount code CHAI20\n• Honest review format', deadline: '2026-04-30', milestones: [{ id: 'm3', title: 'Script Approval', percentage: 30, amount: 24000, status: 'paid' }, { id: 'm4', title: 'Go Live', percentage: 70, amount: 56000, status: 'in_review' }] },
-  { id: '3', title: 'Sneaker Unboxing Reel', brand: 'KickStreet', creator: 'Zara Khan', creatorAvatar: '👩🏾', totalAmount: 30000, status: 'active', escrowStatus: 'escrowed', guidelines: '• Instagram Reel 15-30s\n• Unboxing style\n• Show brand tag clearly\n• Use #KickStreetIndia', deadline: '2026-05-01', milestones: [{ id: 'm5', title: 'Script Approval', percentage: 30, amount: 9000, status: 'pending' }, { id: 'm6', title: 'Go Live', percentage: 70, amount: 21000, status: 'pending' }] },
-];
-
-const msConfig = {
-  pending: { label: 'Pending', chip: 'chip-warning', dot: 'bg-warning' },
-  in_review: { label: 'In Review', chip: 'chip-teal', dot: 'bg-accent' },
-  approved: { label: 'Approved ✓', chip: 'chip-success', dot: 'bg-success' },
-  paid: { label: 'Paid 💸', chip: 'chip-primary', dot: 'bg-primary' },
-};
-
-const escrowConfig = {
-  none: { label: 'No Escrow', icon: Lock, color: 'text-muted-foreground' },
-  escrowed: { label: 'Funds in Escrow', icon: Shield, color: 'text-success' },
-  partial: { label: 'Partial Released', icon: Unlock, color: 'text-warning' },
-  released: { label: 'Fully Released', icon: Unlock, color: 'text-primary' },
-};
-
-function ContractCard({ contract }: { contract: Contract }) {
-  const [expanded, setExpanded] = useState(false);
-  const { addNotification } = useNotifications();
-  const { profile } = useAuth();
-  const isBrand = profile?.role === 'brand';
-  const ec = escrowConfig[contract.escrowStatus];
-  const EIcon = ec.icon;
-  const paidAmount = contract.milestones.filter(m => m.status === 'paid').reduce((s, m) => s + m.amount, 0);
-  const progress = Math.round((paidAmount / contract.totalAmount) * 100);
-  const daysLeft = Math.ceil((new Date(contract.deadline).getTime() - Date.now()) / 86400000);
-
-  const handleMilestoneAction = (ms: Milestone) => {
-    if (ms.status === 'in_review' && isBrand) {
-      addNotification({ type: 'milestone_approved', message: `💸 Milestone "${ms.title}" approved! ₹${ms.amount.toLocaleString('en-IN')} released to creator.`, channel: 'in_app', status: 'sent', contract_id: contract.id });
-      toast.success('Milestone Approved!', { description: `₹${ms.amount.toLocaleString('en-IN')} released from escrow to creator.` });
-    } else if (ms.status === 'pending' && !isBrand) {
-      addNotification({ type: 'contract_update', message: `📤 Milestone "${ms.title}" submitted for review.`, channel: 'in_app', status: 'sent', contract_id: contract.id });
-      toast.success('Submitted for review!', { description: 'Brand will be notified to approve.' });
-    }
+function Step({ m, contract, brand, canSubmit }: { m: Milestone; contract: Contract; brand: boolean; canSubmit: boolean }) {
+  const { run, busy } = useAction();
+  const [form, setForm] = useState<"submit" | "changes" | null>(null);
+  const [text, setText] = useState("");
+  const active = contract.status === "active";
+  const link = cleanUrl(m.submission_url || "");
+  const [label, tone] = STEP[m.status];
+  const send = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const url = cleanUrl(text);
+    if (form === "submit" && !url) return void toast.error("Paste a full link, such as one from Google Drive or YouTube.");
+    if (await run(() => (form === "submit" ? move(m.id, "submit", { link: url! }) : move(m.id, "request_changes", { comment: text.trim() })), form === "submit" ? "Sent for review" : "Changes requested")) { setForm(null); setText(""); }
   };
-
-  const handleNudge = () => {
-    addNotification({ type: 'nudge_sent', message: `📲 Payment reminder sent to ${contract.brand} for "${contract.title}"`, channel: 'in_app', status: 'sent', contract_id: contract.id });
-    toast.success('Reminder sent!');
-  };
-
   return (
-    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="glass-card overflow-hidden">
-      {/* Header */}
-      <div className="p-4 md:p-5">
-        <div className="flex items-start justify-between gap-3 mb-3">
-          <div className="flex-1 min-w-0">
-            <h3 className="font-heading font-bold text-sm md:text-base truncate">{contract.title}</h3>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className="text-xs text-muted-foreground">{contract.brand}</span>
-              <span className="text-muted-foreground/40 text-xs">×</span>
-              <span className="text-xs text-muted-foreground">{contract.creatorAvatar} {contract.creator}</span>
-            </div>
-          </div>
-          <span className="chip-success flex-shrink-0">Active</span>
+    <li className="relative pb-6 pl-9 last:pb-0">
+      <span aria-hidden className={cn("absolute left-0 top-0.5 grid h-6 w-6 place-items-center rounded-full border-2", m.status === "paid" ? "border-success bg-success text-card" : m.status === "pending" ? "border-input bg-card" : "border-primary bg-primary/10")}>{m.status === "paid" && <Check className="h-3.5 w-3.5" />}</span>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><p className="font-medium">{m.title}</p><Tag tone={tone}>{label}</Tag><span className="ml-auto font-semibold tabular-nums">{inr(m.amount)}</span></div>
+      <p className="text-sm text-muted-foreground">{m.percentage}% of the total{m.paid_at ? `, paid on ${shortDate(m.paid_at)}` : ""}</p>
+      {m.feedback && <p className="mt-2 rounded-md bg-marigold/15 px-3 py-2 text-sm"><b className="font-semibold">Changes asked for:</b> {m.feedback}</p>}
+      {(active || link) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {link && <Button asChild size="sm" variant="outline"><a href={link} target="_blank" rel="noreferrer nofollow"><ExternalLink />Open the work</a></Button>}
+          {active && !brand && canSubmit && m.status === "pending" && <Button size="sm" onClick={() => setForm("submit")}>Send work for review</Button>}
+          {active && brand && m.status === "in_review" && <><Button size="sm" disabled={busy} onClick={() => run(() => move(m.id, "approve"), "Approved")}>Approve</Button><Button size="sm" variant="outline" onClick={() => setForm("changes")}>Ask for changes</Button></>}
+          {active && brand && m.status === "approved" && <Button size="sm" disabled={busy} onClick={() => run(() => move(m.id, "mark_paid"), "Marked as paid")}>I have paid {inr(m.amount)}</Button>}
         </div>
+      )}
+      {active && brand && m.status === "approved" && <p className="mt-2 text-sm text-muted-foreground">Pay by UPI or bank transfer first. Yukt keeps the record but does not move money.</p>}
+      <Modal open={!!form} onClose={() => setForm(null)} title={form === "submit" ? `Send "${m.title}"` : "Ask for changes"} note={form === "submit" ? "Share a link the brand can open." : "Say what to change. The step goes back to the creator."}>
+        <form onSubmit={send} className="space-y-4">
+          {form === "submit" ? <Field label="Link to the work">{(id) => <Input id={id} required value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder="https://" />}</Field> : <Field label="What should change?">{(id) => <Textarea id={id} required rows={4} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />}</Field>}
+          <Submit busy={busy} className="w-full">{form === "submit" ? "Send for review" : "Send"}</Submit>
+        </form>
+      </Modal>
+    </li>
+  );
+}
 
-        {/* Escrow & stats */}
-        <div className="flex flex-wrap items-center gap-3 mb-4 text-xs">
-          <div className={`flex items-center gap-1.5 ${ec.color}`}>
-            <EIcon className="w-3.5 h-3.5" />
-            <span className="font-medium">{ec.label}</span>
-          </div>
-          <span className="text-muted-foreground flex items-center gap-1"><IndianRupee className="w-3 h-3" />{formatINR(contract.totalAmount)} total</span>
-          <span className={`flex items-center gap-1 ${daysLeft <= 3 ? 'text-warning' : 'text-muted-foreground'}`}>
-            <Clock className="w-3 h-3" />{daysLeft}d left
-          </span>
-        </div>
-
-        {/* Progress */}
-        <div className="space-y-1.5">
-          <div className="flex justify-between text-[11px] text-muted-foreground">
-            <span>Payment progress</span>
-            <span>{formatINR(paidAmount)} / {formatINR(contract.totalAmount)}</span>
-          </div>
-          <Progress value={progress} className="h-1.5" />
-        </div>
-      </div>
-
-      {/* Milestones */}
-      <div className="px-4 md:px-5 pb-4 space-y-2">
-        {contract.milestones.map((ms) => {
-          const cfg = msConfig[ms.status];
-          const canAct = (ms.status === 'in_review' && isBrand) || (ms.status === 'pending' && !isBrand);
-          return (
-            <div key={ms.id} className={`flex items-center gap-3 p-3 rounded-xl border ${ms.status === 'paid' ? 'border-success/20 bg-success/5' : ms.status === 'approved' ? 'border-primary/20 bg-primary/5' : 'border-border/40 bg-secondary/20'}`}>
-              <div className={`w-2 h-2 rounded-full flex-shrink-0 ${cfg.dot}`} />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-semibold">{ms.title}</p>
-                <p className="text-[11px] text-muted-foreground">{ms.percentage}% · {formatINR(ms.amount)}</p>
-              </div>
-              <span className={cfg.chip}>{cfg.label}</span>
-              {canAct && (
-                <button onClick={() => handleMilestoneAction(ms)} className="text-[11px] font-semibold text-primary hover:underline flex-shrink-0">
-                  {isBrand ? 'Approve' : 'Submit'}
-                </button>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Expand */}
-      <button onClick={() => setExpanded(!expanded)} className="w-full flex items-center justify-center gap-2 py-2.5 border-t border-border/40 text-xs text-muted-foreground hover:text-foreground hover:bg-secondary/20 transition-colors">
-        {expanded ? <><ChevronUp className="w-3.5 h-3.5" />Hide guidelines</> : <><ChevronDown className="w-3.5 h-3.5" />View guidelines & actions</>}
-      </button>
-
-      <AnimatePresence>
-        {expanded && (
-          <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
-            <div className="px-4 md:px-5 pb-4 pt-3 space-y-4 border-t border-border/40">
-              <div>
-                <p className="text-xs font-semibold text-muted-foreground mb-2 uppercase tracking-wide">Content Guidelines</p>
-                <pre className="text-xs text-foreground leading-relaxed whitespace-pre-wrap font-body">{contract.guidelines}</pre>
-              </div>
-              <div className="flex gap-2 flex-wrap">
-                <Button size="sm" variant="outline" className="text-xs border-border/50 gap-1.5" onClick={handleNudge}>
-                  <Bell className="w-3 h-3" />Send Reminder
-                </Button>
-                <Button size="sm" variant="outline" className="text-xs border-border/50 gap-1.5" onClick={() => toast.info('Contract PDF export coming soon!')}>
-                  <FileText className="w-3 h-3" />Export PDF
-                </Button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.div>
+function Card({ c, steps, other }: { c: Contract; steps: Milestone[]; other?: Profile }) {
+  const { userId } = useAuth();
+  const { ownerId, isMine, role } = useWorkspace();
+  const { run, busy } = useAction();
+  const { open } = useMessage();
+  const brand = c.brand_id === ownerId;
+  const [label, tone] = STATUS[c.status];
+  const paid = sum(steps.filter((m) => m.status === "paid"), (m) => m.amount);
+  return (
+    <article className="panel p-5 sm:p-6">
+      <header className="flex flex-wrap items-start gap-4">
+        <Face person={other} size={44} />
+        <div className="min-w-0 flex-1 basis-52"><h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">{c.title}<Tag tone={tone}>{label}</Tag></h2><p className="mt-0.5 text-muted-foreground">With {other ? <Link className="rounded text-foreground hover:underline" to={`/dashboard/people/${other.user_id}`}>{other.name}</Link> : "a member"}{c.deadline && c.status !== "completed" && <span title={longDate(c.deadline)}>, due {due(c.deadline)}</span>}</p></div>
+        <div className="sm:text-right"><p className="font-heading text-2xl font-semibold">{inr(c.total_amount)}</p><p className="text-sm text-muted-foreground">{inr(paid)} paid</p></div>
+      </header>
+      {c.guidelines && <details className="mt-4 rounded-lg bg-muted px-4 py-3"><summary className="cursor-pointer font-medium">Terms</summary><p className="mt-2 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{c.guidelines}</p></details>}
+      <ol className="mt-5">{steps.map((m) => <Step key={m.id} m={m} contract={c} brand={brand && c.brand_id === userId} canSubmit={!brand && (isMine || role === "manager")} />)}</ol>
+      <footer className="mt-5 flex flex-wrap gap-2 border-t pt-4">
+        {c.status === "draft" && isMine && (brand ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => store().call("respond_contract", { contract: c.id, accept: false }), "Offer withdrawn")}>Withdraw the offer</Button> : <><Button size="sm" disabled={busy} onClick={() => run(() => store().call("respond_contract", { contract: c.id, accept: true }), "Accepted. Work can start.")}>Accept the offer</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => store().call("respond_contract", { contract: c.id, accept: false }), "Declined")}>Decline</Button></>)}
+        {other && <Button size="sm" variant="ghost" onClick={() => open(other.user_id)}><MessageCircle />Message</Button>}
+      </footer>
+    </article>
   );
 }
 
 export default function Contracts() {
-  const { profile } = useAuth();
+  const { ownerId, owner, canSeeMoney } = useWorkspace();
+  const [tab, setTab] = useState<"open" | "done">("open");
+  const { rows, loading, error } = useList("contracts", { any: [["brand_id", ownerId], ["creator_id", ownerId]], order: ["created_at", "desc"] }, canSeeMoney);
+  const { rows: steps } = useList("milestones", { in: ["contract_id", rows.map((c) => c.id)], order: ["created_at", "asc"] });
+  const other = (c: Contract) => (c.brand_id === ownerId ? c.creator_id : c.brand_id);
+  const { rows: people } = useList("profiles", { in: ["user_id", [...new Set(rows.map(other))]] });
+  if (!canSeeMoney) return <><PageHeader title="Contracts" /><div className="panel"><Empty title="You do not have access to this">Your role on {owner.name}'s team does not include contracts.</Empty></div></>;
+  if (loading) return <Loading />;
+  if (error) return <Problem error={error} />;
+  const shown = rows.filter((c) => (c.status === "draft" || c.status === "active") === (tab === "open"));
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2.5 mb-1">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'hsl(var(--accent) / 0.15)', border: '1px solid hsl(var(--accent) / 0.3)' }}>
-              <FileText className="w-5 h-5 text-accent" />
-            </div>
-            <h1 className="font-heading text-2xl md:text-3xl font-bold">Contracts</h1>
-          </div>
-          <p className="text-muted-foreground text-sm mt-1">Milestone-based agreements with escrow protection.</p>
-        </div>
-        {profile?.role === 'brand' && (
-          <Button className="gap-2 font-semibold text-sm self-start flex-shrink-0" style={{ background: 'var(--gradient-aurora)', color: 'white' }} onClick={() => toast.info('Contract creation coming soon!')}>
-            <Plus className="w-4 h-4" />New Contract
-          </Button>
-        )}
-      </div>
-
-      {/* Summary */}
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          { label: 'Active', value: '3', color: 'text-primary' },
-          { label: 'In Escrow', value: '₹1,60,000', color: 'text-success' },
-          { label: 'Paid Out', value: '₹24,000', color: 'text-accent' },
-        ].map(s => (
-          <div key={s.label} className="glass-card p-3 text-center">
-            <p className={`font-heading font-bold text-base md:text-lg ${s.color}`}>{s.value}</p>
-            <p className="text-[11px] text-muted-foreground">{s.label}</p>
-          </div>
-        ))}
-      </div>
-
-      <div className="space-y-4">
-        {CONTRACTS.map(c => <ContractCard key={c.id} contract={c} />)}
-      </div>
-    </div>
+    <>
+      <PageHeader title="Contracts" note="Who does what, when it is due and what has been paid."><Segmented label="Show" value={tab} onChange={setTab} options={[["open", "Current"], ["done", "Past"]]} /></PageHeader>
+      {shown.length ? <div className="space-y-5">{shown.map((c) => <Card key={c.id} c={c} steps={steps.filter((m) => m.contract_id === c.id)} other={people.find((p) => p.user_id === other(c))} />)}</div> : (
+        <div className="panel"><Empty icon={FileSignature} title={tab === "open" ? "No current contracts" : "No past contracts"} action={tab === "open" && <Button asChild><Link to={owner.role === "brand" ? "/dashboard/discover" : "/dashboard/campaigns"}>{owner.role === "brand" ? "Find a creator" : "Find work"}</Link></Button>}>{owner.role === "brand" ? "Send an offer from someone's profile, or accept an application to a campaign." : "Offers from brands show up here, ready to accept or decline."}</Empty></div>
+      )}
+    </>
   );
 }

@@ -1,81 +1,79 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { AuthProvider, useAuth } from "@/contexts/AuthContext";
-import AppLayout from "@/components/AppLayout";
-import Landing from "./pages/Landing";
-import Auth from "./pages/Auth";
-import Dashboard from "./pages/Dashboard";
-import Campaigns from "./pages/Campaigns";
-import AIBrief from "./pages/AIBrief";
-import MasalaAI from "./pages/MasalaAI";
-import Approvals from "./pages/Approvals";
-import Contracts from "./pages/Contracts";
-import Guide from "./pages/Guide";
-import NotFound from "./pages/NotFound";
+import { lazy, Suspense } from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { ErrorBoundary, Loading, Problem } from "@/components/app/bits";
+import { Toaster } from "@/components/ui/sonner";
+import { AuthProvider, useAuth, WorkspaceProvider } from "@/contexts/AuthContext";
+import Landing from "@/pages/Landing";
 
-const queryClient = new QueryClient();
+const Shell = lazy(() => import("@/components/app/Shell"));
+const Auth = lazy(() => import("@/pages/Auth"));
+const Onboarding = lazy(() => import("@/pages/Onboarding"));
+const Overview = lazy(() => import("@/pages/Overview"));
+const Analytics = lazy(() => import("@/pages/Analytics"));
+const Content = lazy(() => import("@/pages/Content"));
+const Revenue = lazy(() => import("@/pages/Revenue"));
+const Discover = lazy(() => import("@/pages/Discover"));
+const Person = lazy(() => import("@/pages/Person"));
+const Campaigns = lazy(() => import("@/pages/Campaigns"));
+const Campaign = lazy(() => import("@/pages/Campaign"));
+const Contracts = lazy(() => import("@/pages/Contracts"));
+const Messages = lazy(() => import("@/pages/Messages"));
+const Team = lazy(() => import("@/pages/Team"));
+const Studio = lazy(() => import("@/pages/Studio"));
+const Accounts = lazy(() => import("@/pages/Accounts"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const Privacy = lazy(() => import("@/pages/Privacy"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
 
-function ProtectedRoutes() {
-  const { user, loading } = useAuth();
+const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } });
 
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-xl gradient-border animate-pulse-glow flex items-center justify-center" style={{ background: 'hsl(var(--card))' }}>
-            <span className="gradient-text font-heading font-bold text-lg">Y</span>
-          </div>
-          <p className="text-xs text-muted-foreground animate-pulse">Loading your dashboard...</p>
-        </div>
-      </div>
-    );
-  }
+function Members() {
+  const { userId, profile, profileError, loading, recovering } = useAuth();
+  if (recovering) return <Navigate to="/auth" replace />;
+  if (loading) return <Loading />;
+  if (!userId) return <Navigate to="/auth" replace />;
+  if (profileError || !profile) return <Problem error={new Error("Your profile could not be loaded.")} />;
+  if (!profile.onboarded) return <Onboarding />;
+  return <WorkspaceProvider><Outlet /></WorkspaceProvider>;
+}
 
-  if (!user) return <Navigate to="/auth" replace />;
-
+export default function App() {
   return (
-    <AppLayout>
-      <Routes>
-        <Route path="/" element={<Dashboard />} />
-        <Route path="/campaigns" element={<Campaigns />} />
-        <Route path="/contracts" element={<Contracts />} />
-        <Route path="/ai-brief" element={<AIBrief />} />
-        <Route path="/masala-ai" element={<MasalaAI />} />
-        <Route path="/approvals" element={<Approvals />} />
-        <Route path="/guide" element={<Guide />} />
-        <Route path="*" element={<NotFound />} />
-      </Routes>
-    </AppLayout>
+    <QueryClientProvider client={client}>
+      <AuthProvider>
+        <BrowserRouter>
+          <ErrorBoundary>
+            <Suspense fallback={<Loading />}>
+              <Routes>
+                <Route path="/" element={<Landing />} />
+                <Route path="/auth" element={<Auth />} />
+                <Route path="/privacy" element={<Privacy />} />
+                <Route path="/dashboard" element={<Members />}>
+                  <Route element={<Shell />}>
+                    <Route index element={<Overview />} />
+                    <Route path="analytics" element={<Analytics />} />
+                    <Route path="content" element={<Content />} />
+                    <Route path="revenue" element={<Revenue />} />
+                    <Route path="discover" element={<Discover />} />
+                    <Route path="people/:id" element={<Person />} />
+                    <Route path="campaigns" element={<Campaigns />} />
+                    <Route path="campaigns/:id" element={<Campaign />} />
+                    <Route path="contracts" element={<Contracts />} />
+                    <Route path="messages/:id?" element={<Messages />} />
+                    <Route path="team" element={<Team />} />
+                    <Route path="ai" element={<Studio />} />
+                    <Route path="accounts" element={<Accounts />} />
+                    <Route path="settings" element={<Settings />} />
+                  </Route>
+                </Route>
+                <Route path="*" element={<NotFound />} />
+              </Routes>
+            </Suspense>
+          </ErrorBoundary>
+        </BrowserRouter>
+        <Toaster />
+      </AuthProvider>
+    </QueryClientProvider>
   );
 }
-
-function AuthRoute() {
-  const { user, loading } = useAuth();
-  if (loading) return null;
-  if (user) return <Navigate to="/dashboard" replace />;
-  return <Auth />;
-}
-
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <AuthProvider>
-          <Routes>
-            <Route path="/" element={<Landing />} />
-            <Route path="/auth" element={<AuthRoute />} />
-            <Route path="/dashboard/*" element={<ProtectedRoutes />} />
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
-);
-
-export default App;
