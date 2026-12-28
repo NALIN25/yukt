@@ -134,7 +134,10 @@ export interface Conversation { id: string; user_a: string; user_b: string; last
 export interface Message { id: string; conversation_id: string; sender_id: string; body: string; read_at: string | null; created_at: string }
 export interface Notification { id: string; recipient_id: string; type: string; message: string; read_at: string | null; created_at: string }
 
+export interface AutomationSettings { user_id: string; switched_off: string[] }
+
 export interface Tables {
+  automation_settings: AutomationSettings;
   profiles: Profile;
   private_details: PrivateDetails;
   social_accounts: SocialAccount;

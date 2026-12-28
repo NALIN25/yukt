@@ -92,6 +92,8 @@ interface Workspace {
   role: TeamRole | "owner";
   canEdit: boolean;
   canSeeMoney: boolean;
+  /** Runs accounts for others, or is a brand or manager, so the Creators page is useful. */
+  worksWithCreators: boolean;
   options: { id: string; name: string }[];
   switchTo: (id: string) => void;
 }
@@ -110,6 +112,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     return {
       ownerId: other ? other.user_id : userId!, owner: other || profile!, isMine: !other, role,
       canEdit: role !== "analyst", canSeeMoney: role !== "editor",
+      worksWithCreators: profile!.role !== "creator" || teams.length > 0,
       options: [{ id: userId!, name: "My accounts" }, ...owners.map((p) => ({ id: p.user_id, name: p.name }))],
       switchTo: setChosen,
     };

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { cn } from "@/lib/utils";
+import { still } from "./motion";
 
 export interface Point { label: string; detail?: string; value: number }
 interface TrendProps { data: Point[]; format: (n: number) => string; name: string; type?: "area" | "bar"; height?: number }
@@ -45,12 +46,12 @@ export function Trend({ data, format, name, type = "area", height = 240 }: Trend
             {type === "area" ? (
               <AreaChart data={data} margin={margin}>
                 {shared}
-                <Area dataKey="value" type="monotone" stroke="hsl(var(--primary))" strokeWidth={2} fill="hsl(var(--primary))" fillOpacity={0.1} dot={false} activeDot={{ r: 5, stroke: "hsl(var(--card))", strokeWidth: 2 }} isAnimationActive={false} />
+                <Area dataKey="value" type="monotone" stroke="hsl(var(--primary))" strokeWidth={2} fill="hsl(var(--primary))" fillOpacity={0.1} dot={false} activeDot={{ r: 5, stroke: "hsl(var(--card))", strokeWidth: 2 }} isAnimationActive={!still()} animationDuration={700} />
               </AreaChart>
             ) : (
               <BarChart data={data} margin={margin}>
                 {shared}
-                <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={false} />
+                <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={!still()} animationDuration={700} />
               </BarChart>
             )}
           </ResponsiveContainer>

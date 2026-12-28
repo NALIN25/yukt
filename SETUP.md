@@ -33,7 +33,20 @@ On Netlify, AI works through the AI Gateway after the first production deploy, a
 
 ## 4. Automatic numbers from the platforms
 
-Optional. Without these keys people type in their numbers. Each platform shows a **Connect** button once its two variables are set and the site is deployed again.
+Without these keys people type in their numbers. Each platform shows a **Connect** button once its variables are set and the site is deployed again.
+
+### Instagram and Facebook with one Meta login (recommended)
+
+1. At [developers.facebook.com/apps](https://developers.facebook.com/apps) create an app owned by your business portfolio, with the use case **Manage messaging & content on Instagram**.
+2. Open **Customize > API setup with Unified login** and create a configuration. Include `instagram_basic`, `instagram_manage_insights`, `instagram_manage_comments`, `pages_show_list`, `pages_read_engagement` and `read_insights`. Copy its configuration ID.
+3. Add the redirect address `https://YOUR-SITE/api/connect/meta/callback`.
+4. In Netlify set `META_APP_ID`, `META_APP_SECRET` (mark it as secret), `META_CONFIG_ID`, and `META_VERIFY_TOKEN` (any long random text).
+5. Deploy again. Then add the webhook address `https://YOUR-SITE/api/meta/events` in the Meta app with the same verify token, and subscribe to `comments` and `mentions`.
+6. People with a role on the Meta app can connect now. For everyone else, complete Business verification and App Review, then switch the app to Live.
+
+Numbers refresh every hour, when someone opens Yukt, and when Meta reports a new comment or mention. Meta does not send view counts live.
+
+### Each platform on its own
 
 | Platform | Create an app at | Variables | Redirect address |
 | --- | --- | --- | --- |
@@ -42,3 +55,7 @@ Optional. Without these keys people type in their numbers. Each platform shows a
 | Facebook Pages | developers.facebook.com, Facebook Login | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | `https://YOUR-SITE/api/connect/facebook/callback` |
 
 Until Google and Meta have reviewed your apps, only test users you add there can connect. Instagram needs a professional (creator or business) account.
+
+## 5. Daily reminders
+
+`netlify/functions/daily.mts` runs at 8 AM India time and needs only `YUKT_SERVER_SECRET`. Each person chooses their reminders on the Automations page.

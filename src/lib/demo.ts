@@ -1,4 +1,4 @@
-import type { ListOptions, Store } from "./store";
+import type { DemoRole, ListOptions, Store } from "./store";
 import type {
   Application, Campaign, CampaignCreator, ContentItem, ContentKind, Contract, Conversation, Message, Milestone, Notification, PlatformId, Profile,
   RevenueEntry, RevenueKind, Role, SocialAccount, TableName, Tables, TeamMember,
@@ -65,6 +65,17 @@ function seed(): Tables2 {
     plan("Drugstore vs luxury blush", "instagram", "reel", "idea", null),
   );
 
+  // The other creators Zoya looks after, so the manager demo has more than one person to run.
+  const others: [string, PlatformId, ContentKind, [string, number, number, number][]][] = [
+    ["tara", "instagram", "reel", [["Five squats that fix your form", -2, 71200, 9.6], ["No-gym back workout", -7, 48300, 8.8], ["What I eat on leg day", -12, 39100, 7.9], ["Beginner mistakes at the bar", -19, 55400, 9.2], ["Ten-minute mobility", -33, 42800, 8.1], ["Protein on ₹100 a day", -41, 66900, 9.9]]],
+    ["kabir", "instagram", "reel", [["Kochi's midnight porotta", -4, 118400, 7.4], ["Three stalls, one lane, Fort Kochi", -11, 96200, 6.9], ["The ₹40 lunch everyone queues for", -21, 184300, 8.6], ["Madurai jigarthanda, twice", -37, 141000, 7.7], ["Filter coffee crawl", -49, 88700, 6.5]]],
+  ];
+  for (const [who, platform, kind, list] of others) for (const [title, d, views, rate] of list) {
+    const total = Math.round((views * rate) / 100);
+    content.push({ ...content[0], id: id(), user_id: who, account_id: `${who}-${platform}`, platform, kind, title, published_at: at(d), views, likes: Math.round(total * 0.8), comments: Math.round(total * 0.06), shares: Math.round(total * 0.08), saves: Math.round(total * 0.06), watch_minutes: null, revenue: null, created_at: at(d) });
+  }
+  content.push({ ...plan("Deadlift setup in 20 seconds", "instagram", "reel", "scheduled", 2), user_id: "tara" });
+
   const profiles = [
     person(me, "Aarohi Kulkarni", "creator", "Honest beauty for Indian skin", ["Beauty", "Lifestyle"], "Pune", 25000, "I test products for at least two weeks before I talk about them. Reels, Shorts and long reviews."),
     person("saanjh", "Saanjh Skincare", "brand", "Gentle skin care made in Jaipur", ["Beauty"], "Jaipur", null, "Small-batch skin care for sensitive skin. We work with creators who test before they post."),
@@ -89,7 +100,8 @@ function seed(): Tables2 {
 
   const money = (kind: RevenueKind, amount: number, d: number, note: string, platform: PlatformId | null = null, source: RevenueEntry["source"] = "manual"): RevenueEntry =>
     ({ id: id(), user_id: me, kind, amount, received_on: dayOnly(d), note, platform, source });
-  const revenue = [
+  const revenue: RevenueEntry[] = [
+    { ...money("brand_deal", 34000, -9, "Protein bar reels"), user_id: "tara" }, { ...money("brand_deal", 52000, -16, "Cookware series"), user_id: "kabir" }, { ...money("ads", 21800, -8, "Ad revenue (estimated)", "youtube"), user_id: "kabir" },
     money("ads", 14200, -8, "Ad revenue (estimated)", "youtube", "api"), money("ads", 16900, -38, "Ad revenue (estimated)", "youtube", "api"),
     money("ads", 13100, -68, "Ad revenue (estimated)", "youtube", "api"), money("ads", 11800, -99, "Ad revenue (estimated)", "youtube", "api"), money("ads", 9700, -129, "Ad revenue (estimated)", "youtube", "api"),
     money("brand_deal", 13500, -12, "Winter glow series: Script approved", null, "contract"), money("brand_deal", 48000, -41, "Festive look campaign"),
@@ -128,6 +140,8 @@ function seed(): Tables2 {
   const team: TeamMember[] = [
     { id: id(), owner_id: me, member_id: "zoya", role: "manager", status: "active", initiated_by: me, note: null, created_at: at(-60) },
     { id: id(), owner_id: me, member_id: "rehan", role: "editor", status: "invited", initiated_by: "rehan", note: "I can cut your long videos into Shorts. Two free samples to start.", created_at: at(-1) },
+    { id: id(), owner_id: "tara", member_id: "zoya", role: "manager", status: "active", initiated_by: "zoya", note: null, created_at: at(-40) },
+    { id: id(), owner_id: "kabir", member_id: "zoya", role: "analyst", status: "active", initiated_by: "kabir", note: null, created_at: at(-25) },
     { id: id(), owner_id: "saanjh", member_id: "zoya", role: "analyst", status: "invited", initiated_by: "saanjh", note: null, created_at: at(-2) },
   ];
   const conversations: Conversation[] = [
@@ -148,21 +162,21 @@ function seed(): Tables2 {
   return {
     profiles, social_accounts: social, account_snapshots: snapshots, content_items: content, revenue_entries: revenue, campaigns, campaign_creators: pipeline,
     campaign_applications: applications, contracts, milestones, team_members: team, conversations, messages, notifications,
-    private_details: [{ user_id: me, upi_id: "demo@upi", gstin: null, phone: null }],
+    automation_settings: [], private_details: [{ user_id: me, upi_id: "demo@upi", gstin: null, phone: null }],
   };
 }
 
 type Tables2 = { [T in TableName]: Tables[T][] };
 let db: Tables2 | null = null;
 let me = "aarohi";
-export const demoUser = { creator: "aarohi", brand: "saanjh" };
-export function startDemo(role: "creator" | "brand") {
+export const demoUser: Record<DemoRole, string> = { creator: "aarohi", brand: "saanjh", manager: "zoya" };
+export function startDemo(role: DemoRole) {
   db = seed();
   me = demoUser[role];
 }
 type Row = Record<string, unknown>;
 const rows = (t: TableName) => {
-  if (!db) startDemo(sessionStorage.getItem("yukt-demo") === "brand" ? "brand" : "creator");
+  if (!db) startDemo((sessionStorage.getItem("yukt-demo") as DemoRole) || "creator");
   return db![t] as unknown as Row[];
 };
 const find = <T extends TableName>(t: T, key: string) => rows(t).find((r) => r.id === key) as unknown as Tables[T];

@@ -20,6 +20,8 @@ const Campaign = lazy(() => import("@/pages/Campaign"));
 const Contracts = lazy(() => import("@/pages/Contracts"));
 const Messages = lazy(() => import("@/pages/Messages"));
 const Team = lazy(() => import("@/pages/Team"));
+const Roster = lazy(() => import("@/pages/Roster"));
+const Automations = lazy(() => import("@/pages/Automations"));
 const Studio = lazy(() => import("@/pages/Studio"));
 const Accounts = lazy(() => import("@/pages/Accounts"));
 const Settings = lazy(() => import("@/pages/Settings"));
@@ -62,6 +64,8 @@ export default function App() {
                     <Route path="contracts" element={<Contracts />} />
                     <Route path="messages/:id?" element={<Messages />} />
                     <Route path="team" element={<Team />} />
+                    <Route path="roster" element={<Roster />} />
+                    <Route path="automations" element={<Automations />} />
                     <Route path="ai" element={<Studio />} />
                     <Route path="accounts" element={<Accounts />} />
                     <Route path="settings" element={<Settings />} />

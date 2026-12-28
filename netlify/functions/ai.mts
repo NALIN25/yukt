@@ -1,9 +1,23 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { Config } from "@netlify/functions";
-import { reviewSchema, reviewSystem, systemFor, taskNames } from "../lib/prompts";
+import { chatTools, packSchema, packSystem, planSchema, planSystem, reviewSchema, reviewSystem, systemFor, taskNames } from "../lib/prompts";
 import { bearer, env, handle, HttpError, rpc } from "../lib/server";
 
 const MAX_INPUT = 24_000;
+/** These answer with data in a fixed shape. The rest answer with running text. */
+const SHAPED: Record<string, { system: string; schema: Record<string, unknown> }> = {
+  review: { system: reviewSystem, schema: reviewSchema },
+  plan: { system: planSystem, schema: planSchema },
+  pack: { system: packSystem, schema: packSchema },
+};
+type Turn = { role: "user" | "assistant"; content: string };
+/** Earlier turns of a chat, newest kept, always starting with the person. */
+function earlier(raw: unknown): Turn[] {
+  if (!Array.isArray(raw)) return [];
+  const turns = raw.slice(-12).filter((t): t is Turn => (t?.role === "user" || t?.role === "assistant") && typeof t.content === "string" && !!t.content.trim());
+  while (turns.length && turns[0].role !== "user") turns.shift();
+  return turns.map(({ role, content }) => ({ role, content: content.slice(0, 6000) }));
+}
 
 function friendly(e: unknown): string {
   if (e instanceof Anthropic.AuthenticationError) return "The AI key is not valid. The site owner needs to check it.";
@@ -14,9 +28,9 @@ function friendly(e: unknown): string {
 
 export default handle(async (req: Request) => {
   const token = bearer(req);
-  const { task, input } = await req.json().catch(() => ({}));
-  const isReview = task === "review";
-  if ((!isReview && !taskNames.includes(task)) || typeof input !== "object" || !input) throw new HttpError(400, "Unknown AI request.");
+  const { task, input, history } = await req.json().catch(() => ({}));
+  const shaped = Object.hasOwn(SHAPED, task) ? SHAPED[task] : undefined;
+  if ((!shaped && !taskNames.includes(task)) || typeof input !== "object" || !input) throw new HttpError(400, "Unknown AI request.");
   const material = Object.entries(input)
     .filter(([, v]) => v !== "" && v != null)
     .map(([k, v]) => `${k}: ${typeof v === "string" ? v : JSON.stringify(v)}`)
@@ -34,35 +48,40 @@ export default handle(async (req: Request) => {
   const request = {
     model: env("AI_MODEL") || "claude-opus-5-6",
     max_tokens: 8000,
-    system: isReview ? reviewSystem : systemFor(task),
-    messages: [{ role: "user" as const, content: `<input>\n${material}\n</input>` }],
+    system: shaped?.system ?? systemFor(task),
+    messages: [...(task === "chat" ? earlier(history) : []), { role: "user" as const, content: `<input>\n${material}\n</input>` }],
   };
 
-  if (isReview) {
+  if (shaped) {
     try {
       const message = await client.messages.create({
         ...request,
-        output_config: { effort: "low", format: { type: "json_schema", schema: reviewSchema } },
+        output_config: { effort: "low", format: { type: "json_schema", schema: shaped.schema } },
       });
       if (message.stop_reason !== "end_turn") throw new Error(`stopped: ${message.stop_reason}`);
       const text = message.content.map((b) => (b.type === "text" ? b.text : "")).join("");
       return Response.json({ result: JSON.parse(text), left });
     } catch (e) {
-      console.error("ai review:", e);
+      console.error(`ai ${task}:`, e);
       throw new HttpError(502, friendly(e));
     }
   }
 
-  // One JSON object per line: {t} for text, {error} if it breaks off, {done} at the end.
+  // One JSON object per line: {t} for text, {act} for work it prepared, {error} if it breaks off, {done} at the end.
   const encoder = new TextEncoder();
-  const stream = client.messages.stream({ ...request, output_config: { effort: "low" } });
+  const stream = client.messages.stream({
+    ...request,
+    output_config: { effort: "low" },
+    ...(task === "chat" && { tools: chatTools.filter((t) => t.name !== "draft_campaign" || input.role === "brand") as Anthropic.Tool[] }),
+  });
   const body = new ReadableStream({
     async start(controller) {
       const send = (o: object) => controller.enqueue(encoder.encode(JSON.stringify(o) + "\n"));
       try {
         for await (const event of stream)
           if (event.type === "content_block_delta" && event.delta.type === "text_delta") send({ t: event.delta.text });
-        const { stop_reason } = await stream.finalMessage();
+        const { stop_reason, content } = await stream.finalMessage();
+        if (stop_reason === "tool_use") for (const b of content) if (b.type === "tool_use") send({ act: { name: b.name, input: b.input } });
         if (stop_reason === "refusal") send({ error: "AI declined this request. Try wording it differently." });
         else if (stop_reason === "max_tokens") send({ error: "The answer was cut short. Ask for something smaller." });
         else send({ done: true, left });

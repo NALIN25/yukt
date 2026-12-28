@@ -13,8 +13,11 @@ import { store, useAction, useList } from "@/lib/store";
 import { useTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { ErrorBoundary, Face, Loading, Logo, Mark } from "./bits";
-import { NAV } from "./nav";
+import { ASSISTANT, openAssistant } from "@/lib/assistant";
+import { navFor } from "./nav";
+import { useRefreshOnVisit } from "./refresh";
 const CommandBar = lazy(() => import("./CommandBar"));
+const Assistant = lazy(() => import("./Assistant"));
 
 /** Refresh what changed as soon as the database says so. */
 function useLive(userId: string | null, demo: boolean) {
@@ -28,8 +31,18 @@ function useLive(userId: string | null, demo: boolean) {
         if (table === "messages") void client.invalidateQueries({ queryKey: ["conversations"] });
         if (table === "milestones") for (const k of ["contracts", "revenue_entries"]) void client.invalidateQueries({ queryKey: [k] });
       });
+    // Numbers that arrive from Instagram, Facebook or YouTube. A sync writes many rows, so wait for it to settle.
+    let timer: ReturnType<typeof setTimeout>;
+    for (const table of ["social_accounts", "content_items", "revenue_entries"])
+      channel = channel.on("postgres_changes", { event: "*", schema: "public", table }, () => {
+        clearTimeout(timer);
+        timer = setTimeout(() => ["social_accounts", "account_snapshots", "content_items", "revenue_entries"].forEach((k) => void client.invalidateQueries({ queryKey: [k] })), 800);
+      });
     channel.subscribe();
-    return () => void supabase.removeChannel(channel);
+    return () => {
+      clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
   }, [userId, demo, client]);
 }
 export function useUnread() {
@@ -38,8 +51,9 @@ export function useUnread() {
   const { rows } = useList("messages", { in: ["conversation_id", threads.map((t) => t.id)], order: ["created_at", "desc"], limit: 300 });
   return rows.filter((m) => !m.read_at && m.sender_id !== userId);
 }
+const LINKS: Record<string, string> = { reminder_post: "/dashboard/content", breakout_post: "/dashboard/analytics" };
 const linkFor = (type: string) =>
-  type.startsWith("team") ? "/dashboard/team" : type.startsWith("application") ? "/dashboard/campaigns" : type.startsWith("message") ? "/dashboard/messages" : "/dashboard/contracts";
+  LINKS[type] ?? (type.startsWith("team") ? "/dashboard/team" : type.startsWith("application") ? "/dashboard/campaigns" : type.startsWith("message") ? "/dashboard/messages" : "/dashboard/contracts");
 
 function Alerts() {
   const { userId } = useAuth();
@@ -81,15 +95,16 @@ function Alerts() {
 }
 
 function Links({ onPick, unread }: { onPick?: () => void; unread: number }) {
+  const { worksWithCreators } = useWorkspace();
   return (
     <nav aria-label="Main" className="flex-1 space-y-2 overflow-y-auto px-3 py-2">
-      {NAV.map((group, i) => (
+      {navFor(worksWithCreators).map((group, i) => (
         <ul key={i} className={cn("space-y-0.5", i > 0 && "border-t pt-2")}>
           {group.map((n) => (
             <li key={n.to}>
               <NavLink
                 to={n.to} end={n.to === "/dashboard"} onClick={onPick}
-                className={({ isActive }) => cn("flex min-h-10 items-center gap-3 rounded-md px-3 text-[15px] transition-colors focus-visible:ring-inset", isActive ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
+                className={({ isActive }) => cn("flex min-h-10 items-center gap-3 rounded-md px-3 text-[15px] transition-colors duration-200 focus-visible:ring-inset", isActive ? "bg-primary/10 font-semibold text-primary" : "text-muted-foreground hover:bg-accent hover:text-foreground")}
               >
                 <n.icon className="h-[18px] w-[18px]" aria-hidden />{n.name}
                 {n.name === "Messages" && unread > 0 && <span className="ml-auto rounded-full bg-primary px-1.5 text-xs font-semibold leading-5 text-primary-foreground">{unread}<span className="sr-only"> unread</span></span>}
@@ -119,13 +134,21 @@ export default function Shell() {
   const space = useWorkspace();
   const { dark, toggle } = useTheme();
   const { pathname } = useLocation();
+  const go = useNavigate();
   const unread = useUnread().length;
   const [menu, setMenu] = useState(false);
   const [bar, setBar] = useState(false);
+  const [chat, setChat] = useState<{ open: boolean; question?: string }>({ open: false });
   useLive(userId, !!demo);
+  useRefreshOnVisit();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
+  useEffect(() => {
+    const ask = (e: Event) => setChat({ open: true, question: (e as CustomEvent<string | undefined>).detail });
+    addEventListener(ASSISTANT, ask);
+    return () => removeEventListener(ASSISTANT, ask);
+  }, []);
   useEffect(() => {
     const press = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -148,15 +171,15 @@ export default function Shell() {
 
       {demo && (
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-foreground px-4 py-2 text-sm text-background">
-          <span>Demo with made-up data. You are looking as a {demo}.</span>
-          <button className="rounded font-medium underline underline-offset-4" onClick={() => enterDemo(demo === "creator" ? "brand" : "creator")}>See it as a {demo === "creator" ? "brand" : "creator"}</button>
+          <span>Demo with made-up data<span className="hidden sm:inline"> and example AI answers</span>. View as</span>
+          {(["creator", "brand", "manager"] as const).map((r) => <button key={r} aria-pressed={r === demo} className={cn("rounded underline-offset-4", r === demo ? "font-semibold" : "opacity-80 underline hover:opacity-100")} onClick={() => { enterDemo(r); go("/dashboard"); }}>{r[0].toUpperCase() + r.slice(1)}</button>)}
           <Link className="rounded font-medium underline underline-offset-4" to="/auth?mode=signup">Create an account</Link>
         </div>
       )}
       <div className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/90 px-4 backdrop-blur md:px-8">
         <div className="lg:hidden"><Link to="/dashboard" aria-label="Yukt overview" className="block rounded-md p-1"><Mark /></Link></div>
         <button onClick={() => setBar(true)} className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-lg border bg-card px-3 text-left text-sm text-muted-foreground transition-colors hover:border-input md:max-w-md">
-          <Search className="h-4 w-4 shrink-0" aria-hidden /><span className="truncate">Ask AI or search</span><kbd className="ml-auto hidden rounded border px-1.5 font-body text-xs md:block">⌘K</kbd>
+          <Search className="h-4 w-4 shrink-0" aria-hidden /><span className="truncate">Search, or ask AI</span><kbd className="ml-auto hidden rounded border px-1.5 font-body text-xs md:block">⌘K</kbd>
         </button>
         <div className="ml-auto flex items-center gap-1">
           {space.options.length > 1 && (
@@ -168,9 +191,10 @@ export default function Shell() {
           <Alerts />
         </div>
       </div>
-      <main id="main" tabIndex={-1} className="mx-auto max-w-[1180px] px-4 pb-28 pt-7 focus-visible:ring-0 focus-visible:ring-offset-0 md:px-8 lg:pb-16">
-        <ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><Outlet /></Suspense></ErrorBoundary>
+      <main id="main" tabIndex={-1} className="mx-auto max-w-[1180px] px-4 pb-28 pt-7 focus-visible:ring-0 focus-visible:ring-offset-0 md:px-8 lg:pb-24">
+        <ErrorBoundary key={pathname}><Suspense fallback={<Loading />}><div className="settle"><Outlet /></div></Suspense></ErrorBoundary>
       </main>
+      <Button onClick={() => openAssistant()} className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-4 z-30 h-12 w-12 rounded-full p-0 sm:w-auto sm:px-5 shadow-lg transition-transform hover:-translate-y-0.5 lg:bottom-6 lg:right-6"><Sparkles /><span className="max-sm:sr-only">Ask AI</span></Button>
 
       <nav aria-label="Shortcuts" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
         {TABS.map(([to, name, Icon]) => (
@@ -181,7 +205,10 @@ export default function Shell() {
         ))}
         <button onClick={() => setMenu(true)} className="flex flex-col items-center gap-0.5 py-2 text-xs text-muted-foreground focus-visible:ring-inset"><Menu className="h-5 w-5" aria-hidden />More</button>
       </nav>
-      <Suspense>{bar && <CommandBar open={bar} onOpenChange={setBar} />}</Suspense>
+      <Suspense>
+        {(chat.open || chat.question !== undefined) && <Assistant key={`${userId}-${space.ownerId}`} open={chat.open} question={chat.question} onClose={() => setChat({ open: false, question: "" })} />}
+        {bar && <CommandBar open={bar} onOpenChange={setBar} />}
+      </Suspense>
     </div>
   );
 }

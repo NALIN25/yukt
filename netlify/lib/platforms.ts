@@ -1,6 +1,8 @@
 import { env, HttpError } from "./server";
 
 export interface Connection {
+  /** Set when one login brings accounts from several platforms. */
+  platform?: "instagram" | "facebook";
   externalId: string;
   handle: string;
   url: string | null;
@@ -44,17 +46,23 @@ export interface StoredAccount {
 interface Platform {
   idKey: string;
   secretKey: string;
+  /** Any other setting this login needs. */
+  extraKey?: string;
   authorizeUrl(redirect: string, state: string): string;
   /** One sign-in can bring several accounts: a person may run many Facebook Pages. */
   connect(code: string, redirect: string): Promise<Connection[]>;
-  sync(a: StoredAccount): Promise<SyncResult>;
+  /** Absent for a login that only creates accounts of other platforms. */
+  sync?(a: StoredAccount): Promise<SyncResult>;
 }
 
 // The platform APIs return loosely shaped JSON; only the fields used below are read.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Json = any;
 
-const META = "v25.0";
+const META = "v27.0";
+/** Kept beside the token to say which login made it, because the two use different addresses. */
+const VIA_META = "meta-login";
+const VIA_INSTAGRAM = "instagram-login";
 const inSeconds = (s?: number) => (s ? new Date(Date.now() + s * 1000).toISOString() : undefined);
 const firstLine = (s: string | undefined, fallback: string) => (s || "").split("\n")[0].trim().slice(0, 200) || fallback;
 const query = (params: Record<string, string>) => new URLSearchParams(params).toString();
@@ -63,6 +71,8 @@ async function call(url: string, init?: RequestInit): Promise<Json> {
   const res = await fetch(url, init);
   const body: Json = await res.json().catch(() => ({}));
   if (!res.ok || body.error || body.error_type) {
+    // Meta's code 190 and Google's invalid_grant both mean the person has to sign in again.
+    if (body.error?.code === 190 || body.error === "invalid_grant") throw new HttpError(401, "The login has ended. Connect again to keep the numbers fresh.");
     const reason = body.error?.message || body.error_description || body.error_message || body.error || `HTTP ${res.status}`;
     throw new HttpError(502, String(typeof reason === "string" ? reason : "The platform refused the request"));
   }
@@ -215,21 +225,24 @@ const instagram: Platform = {
       url: `https://www.instagram.com/${me.username}/`,
       followers: me.followers_count || 0,
       accessToken: long.access_token,
+      refreshToken: VIA_INSTAGRAM,
       expiresAt: inSeconds(long.expires_in),
     }];
   },
   async sync(a) {
     let token = a.access_token;
     let expiresAt: string | undefined;
-    // Tokens last 60 days and can be renewed once they are a day old.
-    if (a.expires_at && Date.parse(a.expires_at) < Date.now() + 30 * 86400_000) {
+    const viaMeta = a.refresh_token === VIA_META;
+    // Instagram's own tokens last 60 days and can be renewed once they are a day old.
+    if (!viaMeta && a.expires_at && Date.parse(a.expires_at) < Date.now() + 30 * 86400_000) {
       const t = await get("https://graph.instagram.com/refresh_access_token", { grant_type: "ig_refresh_token", access_token: token });
       token = t.access_token;
       expiresAt = inSeconds(t.expires_in);
     }
-    const api = `https://graph.instagram.com/${META}`;
-    const me = await get(`${api}/me`, { fields: "followers_count", access_token: token });
-    const media = await get(`${api}/me/media`, {
+    const api = `https://graph.${viaMeta ? "facebook" : "instagram"}.com/${META}`;
+    const owner = viaMeta ? a.external_id : "me";
+    const me = await get(`${api}/${owner}`, { fields: "followers_count", access_token: token });
+    const media = await get(`${api}/${owner}/media`, {
       fields: "id,caption,media_type,media_product_type,permalink,thumbnail_url,media_url,timestamp,like_count,comments_count",
       limit: "30",
       access_token: token,
@@ -261,6 +274,17 @@ const instagram: Platform = {
   },
 };
 
+type Page = { id: string; name: string; link?: string; followers_count?: number; access_token: string };
+// Page tokens made from a long-lived user token do not expire.
+const asPage = (p: Page): Connection => ({
+  platform: "facebook",
+  externalId: p.id,
+  handle: p.name,
+  url: p.link || `https://www.facebook.com/${p.id}`,
+  followers: p.followers_count || 0,
+  accessToken: p.access_token,
+});
+
 const facebook: Platform = {
   idKey: "FACEBOOK_APP_ID",
   secretKey: "FACEBOOK_APP_SECRET",
@@ -278,14 +302,7 @@ const facebook: Platform = {
     const short = await get(`${api}/oauth/access_token`, { ...app, redirect_uri: redirect, code });
     const long = await get(`${api}/oauth/access_token`, { ...app, grant_type: "fb_exchange_token", fb_exchange_token: short.access_token });
     const pages = await get(`${api}/me/accounts`, { fields: "id,name,link,followers_count,access_token", limit: "50", access_token: long.access_token });
-    // Page tokens made from a long-lived user token do not expire.
-    return pages.data.map((p: Json) => ({
-      externalId: p.id,
-      handle: p.name,
-      url: p.link || `https://www.facebook.com/${p.id}`,
-      followers: p.followers_count || 0,
-      accessToken: p.access_token,
-    }));
+    return pages.data.map(asPage);
   },
   async sync(a) {
     const api = `https://graph.facebook.com/${META}/${a.external_id}`;
@@ -313,8 +330,55 @@ const facebook: Platform = {
   },
 };
 
-export const platforms: Record<string, Platform> = { youtube, instagram, facebook };
+/**
+ * One Meta login for everything: the person signs in with Facebook or Instagram, picks what to share,
+ * and every Instagram account and Facebook Page they chose arrives together.
+ */
+const meta: Platform = {
+  idKey: "META_APP_ID",
+  secretKey: "META_APP_SECRET",
+  extraKey: "META_CONFIG_ID",
+  authorizeUrl: (redirect, state) =>
+    `https://www.facebook.com/${META}/dialog/oauth?${query({
+      client_id: env("META_APP_ID"),
+      config_id: env("META_CONFIG_ID"),
+      redirect_uri: redirect,
+      response_type: "code",
+      prompt: "login",
+      state,
+    })}`,
+  async connect(code, redirect) {
+    const api = `https://graph.facebook.com/${META}`;
+    const t = await get(`${api}/oauth/access_token`, {
+      client_id: env("META_APP_ID"), client_secret: env("META_APP_SECRET"), redirect_uri: redirect, code,
+    });
+    const access_token = t.access_token;
+    const none = { data: [] };
+    // Someone may share only Instagram or only Pages, so either list may be refused.
+    const [accounts, pages] = await Promise.all([
+      get(`${api}/me/assigned_instagram_accounts`, { fields: "id,username,followers_count", limit: "50", access_token }).catch(() => none),
+      get(`${api}/me/accounts`, { fields: "id,name,link,followers_count,access_token", limit: "50", access_token }).catch(() => none),
+    ]);
+    // Ask Meta to tell us about new comments and mentions. Without it the hourly refresh still runs.
+    await Promise.all(accounts.data.map((a: Json) => post(`${api}/${a.id}/subscribed_apps`, { subscribed_fields: "comments,mentions", access_token }).catch(() => null)));
+    return [
+      ...accounts.data.map((a: Json): Connection => ({
+        platform: "instagram",
+        externalId: a.id,
+        handle: a.username,
+        url: `https://www.instagram.com/${a.username}/`,
+        followers: a.followers_count || 0,
+        accessToken: access_token,
+        refreshToken: VIA_META,
+        expiresAt: inSeconds(t.expires_in),
+      })),
+      ...pages.data.filter((p: Json) => p.access_token).map(asPage),
+    ];
+  },
+};
+
+export const platforms: Record<string, Platform> = { meta, youtube, instagram, facebook };
 export const isConfigured = (name: string) => {
   const p = platforms[name];
-  return !!p && !!env(p.idKey) && !!env(p.secretKey) && !!env("YUKT_SERVER_SECRET");
+  return !!p && !!env(p.idKey) && !!env(p.secretKey) && (!p.extraKey || !!env(p.extraKey)) && !!env("YUKT_SERVER_SECRET");
 };

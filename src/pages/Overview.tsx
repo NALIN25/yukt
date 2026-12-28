@@ -2,6 +2,9 @@ import { ArrowRight, CircleCheck } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Empty, Loading, PageHeader, Panel, PlatformIcon, Stat, Stats, Delta } from "@/components/app/bits";
+import { DailyPlan } from "@/components/app/DailyPlan";
+import { ConnectMeta } from "@/components/app/ConnectMeta";
+import { RosterTable, useRoster } from "@/components/app/RosterTable";
 import { Trend } from "@/components/app/charts";
 import { useUnread } from "@/components/app/Shell";
 import { Button } from "@/components/ui/button";
@@ -26,6 +29,7 @@ export default function Overview() {
   const { rows: campaigns } = useList("campaigns", { eq: { brand_id: owner.id } });
   const { rows: applications } = useList("campaign_applications", { in: ["campaign_id", campaigns.map((c) => c.id)], eq: { status: "pending" } }, isMine);
   const unread = useUnread();
+  const roster = useRoster();
 
   const published = useMemo(() => content.rows.filter((c) => c.status === "published"), [content.rows]);
   const now = inWindow(published, (c) => c.published_at, 30);
@@ -55,7 +59,8 @@ export default function Overview() {
     if (unread.length) todos.push({ text: `${unread.length} unread ${unread.length === 1 ? "message" : "messages"}`, to: "/dashboard/messages" });
   }
 
-  const fresh = isMine && !accounts.rows.length && !content.rows.length;
+  const clients = isMine && profile!.role !== "creator" ? roster.rows : [];
+  const fresh = isMine && !clients.length && !accounts.rows.length && !content.rows.length;
   if (accounts.loading || content.loading) return <Loading />;
   const brand = owner.role === "brand";
   return (
@@ -65,6 +70,8 @@ export default function Overview() {
         <Button asChild><Link to="/dashboard/ai">Open AI studio</Link></Button>
       </PageHeader>
       {fresh ? (
+        <div className="space-y-5">
+        <ConnectMeta />
         <Panel title="Get set up">
           <ol className="divide-y">
             {[["Add your accounts", "Your handles and follower counts, or connect them for automatic numbers.", "/dashboard/accounts"], ["Add something you posted", "Analytics needs a few posts to say anything useful.", "/dashboard/content"], [brand ? "Post your first campaign" : "Find someone to work with", brand ? "Creators apply, you choose." : "Brands, creators and managers are all in Discover.", brand ? "/dashboard/campaigns" : "/dashboard/discover"]].map(([name, text, to]) => (
@@ -72,14 +79,17 @@ export default function Overview() {
             ))}
           </ol>
         </Panel>
+        </div>
       ) : (
         <div className="space-y-5">
-          <Stats>
-            <Stat label="Followers, all platforms" value={compact(reach)}><span className="flex gap-1">{accounts.rows.map((a) => <PlatformIcon key={a.id} id={a.platform} size={20} className="rounded" />)}</span></Stat>
-            <Stat label="Views on posts, last 30 days" value={compact(sum(now, (c) => c.views))}><Delta value={change(sum(now, (c) => c.views), sum(before, (c) => c.views))} /></Stat>
-            <Stat label="Engagement, last 30 days" value={engagement(now) === null ? "None yet" : percent(engagement(now)!)}><span className="text-sm text-muted-foreground">Likes, comments, shares and saves per view</span></Stat>
-            {canSeeMoney && !brand && <Stat label="Income, last 30 days" value={inrShort(sum(income, (r) => r.amount))}><Delta value={change(sum(income, (r) => r.amount), sum(incomeBefore, (r) => r.amount))} /></Stat>}
-          </Stats>
+          {clients.length > 0 && <Panel title={profile!.role === "brand" ? "Creators working with you" : "Everyone you manage"} action={<Link className="rounded text-sm text-primary hover:underline" to="/dashboard/roster">See all</Link>}><RosterTable rows={clients.slice(0, 5)} /></Panel>}
+          {published.length > 2 && <DailyPlan key={ownerId} />}
+          {!(clients.length && !published.length) && <Stats>
+            <Stat label="Followers, all platforms" value={reach} format={compact}><span className="flex gap-1">{accounts.rows.map((a) => <PlatformIcon key={a.id} id={a.platform} size={20} className="rounded" />)}</span></Stat>
+            <Stat label="Views on posts, last 30 days" value={sum(now, (c) => c.views)} format={compact}><Delta value={change(sum(now, (c) => c.views), sum(before, (c) => c.views))} /></Stat>
+            <Stat label="Engagement, last 30 days" value={engagement(now) ?? "None yet"} format={percent}><span className="text-sm text-muted-foreground">Likes, comments, shares and saves per view</span></Stat>
+            {canSeeMoney && !brand && <Stat label="Income, last 30 days" value={sum(income, (r) => r.amount)} format={inrShort}><Delta value={change(sum(income, (r) => r.amount), sum(incomeBefore, (r) => r.amount))} /></Stat>}
+          </Stats>}
           <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
             <Panel title="Needs you">
               {todos.length ? (
@@ -102,7 +112,7 @@ export default function Overview() {
               </Panel>
             </div>
           )}
-          {!published.length && <Panel><Empty title="No posts yet" action={<Button asChild variant="outline"><Link to="/dashboard/content">Add a post</Link></Button>}>Add a published post, or connect an account, to see views and engagement.</Empty></Panel>}
+          {!published.length && !clients.length && <Panel><Empty title="No posts yet" action={<Button asChild variant="outline"><Link to="/dashboard/content">Add a post</Link></Button>}>Add a published post, or connect an account, to see views and engagement.</Empty></Panel>}
         </div>
       )}
     </>

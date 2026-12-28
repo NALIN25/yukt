@@ -24,7 +24,7 @@ export function PersonCard({ person, accounts }: { person: Profile; accounts: So
   const total = sum(accounts.filter((a) => a.platform !== "whatsapp"), (a) => a.followers);
   const { open, busy } = useMessage();
   return (
-    <article className="panel relative flex flex-col p-5 transition-colors focus-within:border-input hover:border-input">
+    <article className="panel lift relative flex flex-col p-5 focus-within:border-input hover:border-input">
       <div className="flex items-start gap-3">
         <Face person={person} size={48} />
         <div className="min-w-0 flex-1">

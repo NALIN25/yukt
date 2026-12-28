@@ -1,10 +1,15 @@
-import { BarChart3, CalendarDays, Compass, FileSignature, Home, IndianRupee, Link2, Megaphone, MessageCircle, Settings, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, CalendarDays, Compass, FileSignature, Home, IndianRupee, Link2, Megaphone, MessageCircle, Settings, Sparkles, UsersRound, Users, Zap, type LucideIcon } from "lucide-react";
 
 interface NavItem { to: string; name: string; icon: LucideIcon }
-export const NAV: NavItem[][] = [
+const ROSTER = "/dashboard/roster";
+/** The roster only means something to people who work with creators. */
+export const navFor = (roster: boolean) => (roster ? NAV : NAV.map((g) => g.filter((n) => n.to !== ROSTER)));
+const NAV: NavItem[][] = [
   [
     { to: "/dashboard", name: "Overview", icon: Home },
+    { to: ROSTER, name: "Creators", icon: UsersRound },
     { to: "/dashboard/ai", name: "AI studio", icon: Sparkles },
+    { to: "/dashboard/automations", name: "Automations", icon: Zap },
   ],
   [
     { to: "/dashboard/analytics", name: "Analytics", icon: BarChart3 },

@@ -116,5 +116,26 @@ SELECT public.server_save_sync('test-secret', id, 60, '[{"external_id":"v1","kin
 RESET ROLE;
 SELECT pg_temp.is(max(views), 200, 'sync updates in place') FROM public.content_items WHERE external_id = 'v1';
 SELECT pg_temp.is(count(*), 1, 'sync stats') FROM public.social_accounts WHERE platform = 'youtube' AND engagement_rate = 5 AND avg_views = 200 AND followers = 60;
+
+-- automations: private settings, each reminder once, and only for people who want it
+SELECT set_config('request.jwt.claims', '', true);
+INSERT INTO public.content_items (user_id, platform, kind, title, status, scheduled_for) VALUES
+ ('00000000-0000-0000-0000-00000000000a','instagram','reel','Due today','scheduled', now()),
+ ('00000000-0000-0000-0000-00000000000c','instagram','reel','Muted','scheduled', now());
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
+INSERT INTO public.automation_settings (user_id, switched_off) VALUES (auth.uid(), '{post}');
+SELECT pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
+SELECT pg_temp.is(count(*), 0, 'other people''s automation settings') FROM public.automation_settings;
+SELECT pg_temp.fails($$SELECT public.server_daily('wrong')$$, 'daily job without the secret');
+SELECT pg_temp.fails($$SELECT * FROM public.server_account_to_refresh('wrong','youtube','UC1')$$, 'tokens without the secret');
+RESET ROLE;
+SELECT public.server_daily('test-secret');
+SELECT pg_temp.is(count(*), 1, 'post reminder') FROM public.notifications WHERE type = 'reminder_post' AND recipient_id = '00000000-0000-0000-0000-00000000000a';
+SELECT pg_temp.is(count(*), 0, 'muted reminder') FROM public.notifications WHERE type = 'reminder_post' AND recipient_id = '00000000-0000-0000-0000-00000000000c';
+SELECT pg_temp.is(public.server_daily('test-secret'), 0, 'second run sends nothing');
+SELECT pg_temp.is(count(*), 0, 'just synced account is left alone') FROM public.server_account_to_refresh('test-secret','youtube','UC1');
+UPDATE public.social_accounts SET last_synced_at = now() - interval '1 hour' WHERE external_id = 'UC1';
+SELECT pg_temp.is(count(*), 1, 'stale account is refreshed') FROM public.server_account_to_refresh('test-secret','youtube','UC1');
 ROLLBACK;
 \echo ALL RULES HOLD

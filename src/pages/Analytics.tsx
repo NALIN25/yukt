@@ -64,8 +64,8 @@ export default function Analytics() {
             <select aria-label="Format" className="native-select w-auto" value={kind} onChange={(e) => setKind(e.target.value as ContentKind)}><option value="all">All formats</option>{usedKinds.map((k) => <option key={k} value={k}>{KINDS[k]}s</option>)}</select>
           </div>
           <Stats>
-            <Stat label="Views" value={compact(views)}><Delta value={change(views, sum(before, (c) => c.views))} /></Stat>
-            <Stat label="Engagement" value={engagement(now) === null ? "None yet" : percent(engagement(now)!)}><span className="text-sm text-muted-foreground">{compact(total)} likes, comments, shares and saves</span></Stat>
+            <Stat label="Views" value={views} format={compact}><Delta value={change(views, sum(before, (c) => c.views))} /></Stat>
+            <Stat label="Engagement" value={engagement(now) ?? "None yet"} format={percent}><span className="text-sm text-muted-foreground">{compact(total)} likes, comments, shares and saves</span></Stat>
             <Stat label="Posts" value={now.length}><span className="text-sm text-muted-foreground">{now.length ? `${compact(views / now.length)} views each on average` : "None in this period"}</span></Stat>
             {minutes > 0 && <Stat label="Watch time" value={`${compact(minutes / 60)} h`}>{canSeeMoney && ads > 0 && <span className="text-sm text-muted-foreground">{inr(ads)} estimated YouTube ad income</span>}</Stat>}
           </Stats>

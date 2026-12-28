@@ -1,17 +1,17 @@
 import type { ContentKind, ContentStatus, PlatformId, RevenueKind, Role, TeamRole } from "./types";
 
-export const PLATFORMS: Record<PlatformId, { name: string; color: string; short: string; followers: string }> = {
-  instagram: { name: "Instagram", color: "#c9307a", short: "Ig", followers: "followers" },
-  youtube: { name: "YouTube", color: "#d02a1e", short: "Yt", followers: "subscribers" },
-  facebook: { name: "Facebook", color: "#1c66d6", short: "Fb", followers: "followers" },
-  whatsapp: { name: "WhatsApp", color: "#0c7f43", short: "Wa", followers: "contacts" },
-  linkedin: { name: "LinkedIn", color: "#0a63b5", short: "in", followers: "followers" },
-  x: { name: "X", color: "#23262d", short: "X", followers: "followers" },
-  tiktok: { name: "TikTok", color: "#3a3d46", short: "Tt", followers: "followers" },
-  threads: { name: "Threads", color: "#2b2d34", short: "@", followers: "followers" },
-  snapchat: { name: "Snapchat", color: "#7a6a00", short: "Sc", followers: "subscribers" },
-  pinterest: { name: "Pinterest", color: "#b5121b", short: "P", followers: "followers" },
-  other: { name: "Other", color: "#5a6072", short: "•", followers: "followers" },
+export const PLATFORMS: Record<PlatformId, { name: string; color: string; followers: string }> = {
+  instagram: { name: "Instagram", color: "#c9307a", followers: "followers" },
+  youtube: { name: "YouTube", color: "#d02a1e", followers: "subscribers" },
+  facebook: { name: "Facebook", color: "#1c66d6", followers: "followers" },
+  whatsapp: { name: "WhatsApp", color: "#0c7f43", followers: "contacts" },
+  linkedin: { name: "LinkedIn", color: "#0a63b5", followers: "followers" },
+  x: { name: "X", color: "#23262d", followers: "followers" },
+  tiktok: { name: "TikTok", color: "#3a3d46", followers: "followers" },
+  threads: { name: "Threads", color: "#2b2d34", followers: "followers" },
+  snapchat: { name: "Snapchat", color: "#7a6a00", followers: "subscribers" },
+  pinterest: { name: "Pinterest", color: "#b5121b", followers: "followers" },
+  other: { name: "Other", color: "#5a6072", followers: "followers" },
 };
 export const platformIds = Object.keys(PLATFORMS) as PlatformId[];
 /** Platforms with an official API that Yukt can sync. */

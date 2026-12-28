@@ -74,7 +74,7 @@ const live: Store = {
   },
 };
 
-export type DemoRole = "creator" | "brand";
+export type DemoRole = "creator" | "brand" | "manager";
 const KEY = "yukt-demo";
 export const demoRole = () => sessionStorage.getItem(KEY) as DemoRole | null;
 export function setDemo(role: DemoRole | null) {
@@ -101,7 +101,8 @@ export function useAction() {
       setBusy(true);
       try {
         await work();
-        await client.invalidateQueries();
+        // The daily plan costs an AI request, so a change elsewhere must not write it again.
+        await client.invalidateQueries({ predicate: (q) => q.queryKey[0] !== "daily-plan" });
         if (done) toast.success(done);
         return true;
       } catch (e) {

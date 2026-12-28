@@ -69,10 +69,10 @@ export default function Revenue() {
       ) : (
         <div className="space-y-5">
           <Stats>
-            <Stat label="This month so far" value={inr(current.value)}><span className="text-sm text-muted-foreground">Updated as payments arrive</span></Stat>
-            <Stat label="Last month" value={inr(last.value)}><Delta value={change(last.value, months[months.length - 3].value)} /></Stat>
-            <Stat label="Last 12 months" value={inrShort(year)}><span className="text-sm text-muted-foreground">{inrShort(year / Math.max(1, months.filter((m) => m.value > 0).length))} in an average earning month</span></Stat>
-            <Stat label="Still to come from contracts" value={inrShort(sum(owed, (m) => m.amount))}><span className="text-sm text-muted-foreground">{owed.length} {owed.length === 1 ? "payment" : "payments"} not made yet</span></Stat>
+            <Stat label="This month so far" value={current.value} format={inr}><span className="text-sm text-muted-foreground">Updated as payments arrive</span></Stat>
+            <Stat label="Last month" value={last.value} format={inr}><Delta value={change(last.value, months[months.length - 3].value)} /></Stat>
+            <Stat label="Last 12 months" value={year} format={inrShort}><span className="text-sm text-muted-foreground">{inrShort(year / Math.max(1, months.filter((m) => m.value > 0).length))} in an average earning month</span></Stat>
+            <Stat label="Still to come from contracts" value={sum(owed, (m) => m.amount)} format={inrShort}><span className="text-sm text-muted-foreground">{owed.length} {owed.length === 1 ? "payment" : "payments"} not made yet</span></Stat>
           </Stats>
           <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
             <Panel title="Income by month"><Trend type="bar" data={months.map((m) => ({ label: m.label, detail: `${m.label} ${m.key.slice(0, 4)}`, value: m.value }))} name="income" format={inrShort} height={260} /></Panel>

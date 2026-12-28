@@ -2,6 +2,7 @@ import { Link2, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
+import { ConnectMeta } from "@/components/app/ConnectMeta";
 import { Field, Loading, Modal, PageHeader, Panel, PlatformIcon, Problem, Submit, Tag } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,6 +44,9 @@ function Editor({ account, platform, ownerId, onClose }: { account?: SocialAccou
   );
 }
 
+/** One Meta login covers both. */
+const META: PlatformId[] = ["instagram", "facebook"];
+
 export default function Accounts() {
   const { demo } = useAuth();
   const { ownerId, isMine, canEdit } = useWorkspace();
@@ -56,15 +60,17 @@ export default function Accounts() {
   useEffect(() => {
     if (told.current || !params.size) return;
     told.current = true;
-    const connected = params.get("connected") as PlatformId;
-    if (PLATFORMS[connected]) toast.success(`${PLATFORMS[connected].name} connected. Your posts arrive in a minute.`);
+    const connected = params.get("connected");
+    const name = connected === "meta" ? "Meta" : PLATFORMS[connected as PlatformId]?.name;
+    if (name) toast.success(`${name} connected. Your posts and numbers are on their way.`);
     else if (params.get("error")) toast.error("The connection did not go through. Try again, and allow every permission it asks for.");
     setParams({}, { replace: true });
   }, [params, setParams]);
   if (loading) return <Loading />;
   if (error) return <Problem error={error} />;
-  const can = (p: PlatformId) => isMine && !demo && !!status?.connect.includes(p);
-  const connect = (p: PlatformId) => run(async () => { location.href = (await (await api(`/api/connect/${p}`)).json()).url; });
+  const viaMeta = !!status?.connect.includes("meta");
+  const can = (p: PlatformId) => isMine && !demo && !!status && (status.connect.includes(p) || (viaMeta && META.includes(p)));
+  const connect = (p: PlatformId) => run(async () => { location.href = (await (await api(`/api/connect/${viaMeta && META.includes(p) ? "meta" : p}`)).json()).url; });
   const synced = rows.some((a) => a.source === "api");
   return (
     <>
@@ -72,6 +78,7 @@ export default function Accounts() {
         {synced && isMine && <Button variant="outline" disabled={busy || !!demo} onClick={() => run(async () => { const r = await (await api("/api/sync")).json(); if (r.failed) throw new Error("Some accounts could not be updated. Check them below."); }, "Up to date")}><RefreshCw className={busy ? "animate-spin" : ""} />Update now</Button>}
       </PageHeader>
       <div className="space-y-5">
+        <ConnectMeta />
         {rows.length > 0 && (
           <Panel title="Your accounts">
             <ul className="-my-4 divide-y">
@@ -100,7 +107,7 @@ export default function Accounts() {
                 </li>
               ))}
             </ul>
-            {!demo && status && SYNCED.some((p) => !status.connect.includes(p)) && <p className="mt-4 border-t pt-4 text-sm text-muted-foreground">Automatic numbers for {SYNCED.filter((p) => !status.connect.includes(p)).map((p) => PLATFORMS[p].name).join(", ")} are not switched on for this site yet. Until then you can type them in.</p>}
+            {!demo && status && isMine && SYNCED.some((p) => !can(p)) && <p className="mt-4 border-t pt-4 text-sm text-muted-foreground">Automatic numbers for {SYNCED.filter((p) => !can(p)).map((p) => PLATFORMS[p].name).join(", ")} are not switched on for this site yet. Until then you can type them in.</p>}
           </Panel>
         )}
       </div>

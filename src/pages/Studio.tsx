@@ -1,12 +1,13 @@
 import { Check, CircleAlert, Save, Sparkles, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Answer, copy } from "@/components/app/Answer";
+import { PackMaker } from "@/components/app/PackMaker";
 import { Field, PageHeader, Panel, Submit, Tag } from "@/components/app/bits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useWorkspace } from "@/contexts/AuthContext";
-import { review, useAi, type AiInput, type Review } from "@/lib/ai";
+import { shaped, useAi, type AiInput, type Review } from "@/lib/ai";
 import { KINDS, PLATFORMS, platformIds } from "@/lib/platforms";
 import { store, useAction } from "@/lib/store";
 import { summary } from "@/lib/summary";
@@ -87,7 +88,7 @@ function Checker() {
         <h2 className="text-xl font-semibold">Pre-post check</h2><p className="mb-5 mt-1 text-muted-foreground">Compare a paid post with the brand's rules before it goes live.</p>
         <form className="space-y-4" onSubmit={async (e) => {
           e.preventDefault(); setBusy(true); setError(""); setResult(null);
-          try { setResult(await review(values)); } catch (x) { setError(x instanceof Error ? x.message : "The check did not finish. Try again."); } finally { setBusy(false); }
+          try { setResult(await shaped("review", values)); } catch (x) { setError(x instanceof Error ? x.message : "The check did not finish. Try again."); } finally { setBusy(false); }
         }}>
           <Fields values={values} set={(k, v) => setValues({ ...values, [k]: v })} fields={[{ key: "requirements", label: "What the brand asked for", long: true, placeholder: "Mention the brand name, use the code, no medical claims" }, { key: "caption", label: "Your caption", long: true }, { key: "script", label: "Script or transcript", long: true, optional: true }]} />
           <Submit busy={busy} className="w-full">{busy ? "Checking" : "Check my post"}</Submit>
@@ -113,15 +114,15 @@ function Checker() {
 
 export default function Studio() {
   const { owner } = useWorkspace();
-  const [tab, setTab] = useState(owner.role === "brand" ? "brief" : "script");
+  const [tab, setTab] = useState(owner.role === "brand" ? "brief" : "pack");
   const tool = TOOLS.find((t) => t.id === tab);
   return (
     <>
-      <PageHeader title="AI studio" note="Write, adapt and check content. You get 25 requests a day." />
+      <PageHeader title="AI studio" note="From one idea to a post on your calendar. You get 25 requests a day." />
       <div role="group" aria-label="Tool" className="mb-6 flex gap-6 overflow-x-auto border-b">
-        {[...TOOLS.map((t) => [t.id, t.name]), ["review", "Pre-post check"]].map(([id, name]) => <button key={id} aria-pressed={id === tab} onClick={() => setTab(id)} className={cn("-mb-px whitespace-nowrap border-b-2 pb-3 pt-1 font-medium transition-colors focus-visible:ring-inset", id === tab ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{name}</button>)}
+        {[["pack", "Post pack"], ...TOOLS.map((t) => [t.id, t.name]), ["review", "Pre-post check"]].map(([id, name]) => <button key={id} aria-pressed={id === tab} onClick={() => setTab(id)} className={cn("-mb-px whitespace-nowrap border-b-2 pb-3 pt-1 font-medium transition-colors focus-visible:ring-inset", id === tab ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{name}</button>)}
       </div>
-      {tool ? <Writer key={tool.id} tool={tool} /> : <Checker />}
+      {tool ? <Writer key={tool.id} tool={tool} /> : tab === "pack" ? <PackMaker /> : <Checker />}
     </>
   );
 }

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { sampleChat, sampleShaped, sampleText } from "./demo-ai";
 import { demoRole } from "./store";
+import type { ContentKind, PlatformId } from "./types";
 
 export type AiInput = Record<string, unknown>;
 
@@ -20,9 +22,54 @@ export async function api(path: string, body?: unknown, signal?: AbortSignal): P
   }
   return res;
 }
-const DEMO = "The demo has no live AI. Create a free account to use it on your own content.";
+/** Work the assistant prepared. Nothing is saved until the person confirms it. */
+export interface Act { name: string; input: Record<string, unknown> }
+export interface Turn { role: "user" | "assistant"; content: string }
+interface Listen { onText: (whole: string) => void; onAct?: (a: Act) => void; history?: Turn[]; signal: AbortSignal }
 
-/** Streams an AI answer. Starting again, or leaving the page, stops the one before. */
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** The demo writes out ready-made examples, so people can see the tools without an account. */
+async function pretend(task: string, input: AiInput, { onText, onAct, signal }: Listen) {
+  const { text, act } = task === "chat" ? sampleChat(String(input.question ?? "")) : { text: sampleText(task), act: undefined };
+  await wait(500);
+  const words = text.split(/(?<=\s)/);
+  for (let i = 0; i < words.length && !signal.aborted; i += 3) {
+    onText(words.slice(0, i + 3).join(""));
+    await wait(28);
+  }
+  if (act && !signal.aborted) onAct?.(act);
+  return text;
+}
+
+/** Send one request and report the answer as it is written. Throws when it breaks off. */
+export async function stream(task: string, input: AiInput, listen: Listen): Promise<string> {
+  if (demoRole()) return pretend(task, input, listen);
+  const reader = (await api("/api/ai", { task, input, history: listen.history }, listen.signal)).body!.getReader();
+  const decoder = new TextDecoder();
+  let out = "";
+  let buffer = "";
+  let finished = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done });
+    const lines = buffer.split("\n");
+    buffer = lines.pop()!;
+    for (const line of lines) {
+      if (!line.trim()) continue;
+      const event = JSON.parse(line);
+      if (event.t) listen.onText((out += event.t));
+      if (event.act) listen.onAct?.(event.act);
+      if (event.done) finished = true;
+      if (event.error) throw new Error(event.error);
+    }
+    if (done) break;
+  }
+  if (!finished) throw new Error("The answer stopped early. Try again.");
+  return out;
+}
+export const reason = (e: unknown) => (e instanceof Error ? e.message : "AI could not finish. Try again.");
+
+/** One streamed answer on screen. Starting again, or leaving the page, stops the one before. */
 export function useAi() {
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -34,38 +81,17 @@ export function useAi() {
   const run = useCallback(async (task: string, input: AiInput): Promise<string> => {
     abort.current?.abort();
     const mine = (abort.current = new AbortController());
-    let out = "";
-    let finished = false;
     setText("");
     setError("");
     setRunning(true);
-    const take = (line: string) => {
-      if (!line.trim()) return;
-      const event = JSON.parse(line);
-      if (event.t) setText((out += event.t));
-      if (event.done) finished = true;
-      if (event.error) throw new Error(event.error);
-    };
     try {
-      if (demoRole()) throw new Error(DEMO);
-      const reader = (await api("/api/ai", { task, input }, mine.signal)).body!.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        buffer += decoder.decode(value, { stream: !done });
-        const lines = buffer.split("\n");
-        buffer = lines.pop()!;
-        lines.forEach(take);
-        if (done) break;
-      }
-      if (!finished) throw new Error("The answer stopped early. Try again.");
+      return await stream(task, input, { signal: mine.signal, onText: (t) => !mine.signal.aborted && setText(t) });
     } catch (e) {
-      if (!mine.signal.aborted) setError(e instanceof Error ? e.message : "AI could not finish. Try again.");
+      if (!mine.signal.aborted) setError(reason(e));
+      return "";
     } finally {
       if (abort.current === mine) setRunning(false);
     }
-    return finished ? out : "";
   }, []);
   return { text, error, running, run, stop, setText };
 }
@@ -77,9 +103,18 @@ export interface Review {
   check_yourself: string[];
   suggested_caption: string;
 }
-export async function review(input: AiInput): Promise<Review> {
-  if (demoRole()) throw new Error(DEMO);
-  return (await (await api("/api/ai", { task: "review", input })).json()).result;
+export interface Plan { headline: string; moves: { title: string; platform: PlatformId; kind: ContentKind; why: string; opening: string; in_days: number }[] }
+export interface Pack {
+  title: string; hooks: string[]; script: { time: string; shot: string; say: string; screen: string }[]; cover: string; caption: string; hashtags: string[]; reply: string;
+}
+interface Shapes { review: Review; plan: Plan; pack: Pack }
+/** Tools that answer with data, which the app lays out itself. */
+export async function shaped<T extends keyof Shapes>(task: T, input: AiInput): Promise<Shapes[T]> {
+  if (demoRole()) {
+    await wait(1400);
+    return sampleShaped[task];
+  }
+  return (await (await api("/api/ai", { task, input })).json()).result;
 }
 
 /** Which server features have their keys set. */

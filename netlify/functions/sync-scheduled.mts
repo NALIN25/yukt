@@ -11,5 +11,4 @@ export default async () => {
   while (accounts.length && Date.now() < stopAt) await Promise.all(accounts.splice(0, 5).map(syncAccount));
 };
 
-// 00:30, 06:30, 12:30 and 18:30 UTC, which is 6 AM, noon, 6 PM and midnight in India.
-export const config: Config = { schedule: "30 0,6,12,18 * * *" };
+export const config: Config = { schedule: "@hourly" };

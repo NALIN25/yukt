@@ -4,9 +4,11 @@ import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { initials } from "@/lib/format";
+import { LOGOS } from "@/lib/logos";
 import { PLATFORMS } from "@/lib/platforms";
 import type { PlatformId, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { CountUp } from "./motion";
 
 export function useTitle(title: string) {
   useEffect(() => {
@@ -31,13 +33,14 @@ export const Logo = ({ to = "/" }: { to?: string }) => (
 
 export function PlatformIcon({ id, size = 28, className }: { id: PlatformId; size?: number; className?: string }) {
   const p = PLATFORMS[id];
+  const logo = LOGOS[id];
   return (
     <span
       role="img" aria-label={p.name} title={p.name}
       className={cn("inline-grid shrink-0 place-items-center rounded-lg font-heading font-bold text-white", className)}
       style={{ background: p.color, width: size, height: size, fontSize: size * 0.44 }}
     >
-      {p.short}
+      {logo ? <svg viewBox={`0 0 ${logo[0]} ${logo[1]}`} fill="currentColor" className="h-[58%] w-[58%]" aria-hidden><path d={logo[2]} /></svg> : "•"}
     </span>
   );
 }
@@ -115,11 +118,12 @@ export function Delta({ value }: { value: number | null }) {
     </span>
   );
 }
-export function Stat({ label, value, children }: { label: string; value: ReactNode; children?: ReactNode }) {
+/** Pass a number with its format to have it count up. */
+export function Stat({ label, value, format, children }: { label: string; value: ReactNode; format?: (n: number) => string; children?: ReactNode }) {
   return (
     <div className="min-w-0 px-4 py-4 sm:px-5">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 font-heading text-[1.7rem] font-semibold leading-tight">{value}</dd>
+      <dd className="mt-0.5 font-heading text-[1.7rem] font-semibold leading-tight tabular-nums">{format && typeof value === "number" ? <CountUp to={value} format={format} /> : value}</dd>
       {children && <dd className="mt-1">{children}</dd>}
     </div>
   );
