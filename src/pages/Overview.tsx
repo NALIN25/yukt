@@ -79,10 +79,10 @@ function Platforms({ accounts, now, before }: { accounts: SocialAccount[]; now: 
   };
   return (
     <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Numbers by platform">
-      <table className="w-full text-sm tabular-nums [&_td]:pl-3 max-sm:[&_td:nth-child(3)]:hidden max-sm:[&_th:nth-child(3)]:hidden [&_td]:text-right">
+      <table className="w-full text-sm tabular-nums [&_td]:pl-3 max-sm:[&_td:nth-child(3)]:hidden max-sm:[&_th:nth-child(3)]:hidden max-sm:[&_td]:pl-1.5 max-sm:[&_th]:pl-1.5 max-sm:[&_th:first-child]:pl-0 [&_td]:text-right">
         <thead><tr className="text-muted-foreground">{["Platform", "Followers", "Posts", "Views", "Change", "Engagement"].map((h, i) => <th key={h} scope="col" className={cn("pb-2 font-normal", i ? "pl-3 text-right" : "text-left")}>{h}</th>)}</tr></thead>
         <tbody>
-          {ids.map((p) => line(p, <span className="flex items-center gap-2"><PlatformIcon id={p} size={18} className="rounded" />{PLATFORMS[p].name}</span>, accounts.filter((a) => a.platform === p), now.filter((c) => c.platform === p), before.filter((c) => c.platform === p)))}
+          {ids.map((p) => line(p, <span className="flex items-center gap-2"><PlatformIcon id={p} size={18} className="rounded max-sm:hidden" />{PLATFORMS[p].name}</span>, accounts.filter((a) => a.platform === p), now.filter((c) => c.platform === p), before.filter((c) => c.platform === p)))}
           {ids.length > 1 && line("all", "All", accounts.filter((a) => a.platform !== "whatsapp"), now, before)}
         </tbody>
       </table>
