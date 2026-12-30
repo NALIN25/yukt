@@ -43,8 +43,8 @@ export default function Team() {
   const list = (title: string, items: TeamMember[]) => items.length > 0 && <Panel title={title}><ul className="-my-4 divide-y">{items.map((t) => <Row key={t.id} t={t} person={people.find((p) => p.user_id === (t.owner_id === userId ? t.member_id : t.owner_id))} />)}</ul></Panel>;
   return (
     <>
-      <PageHeader title="Team" note="Hire someone to run your accounts, or run them for others. Each person only gets the access their role needs."><Button asChild><Link to="/dashboard/discover">Find people</Link></Button></PageHeader>
-      <div className="space-y-5">
+      <PageHeader title="Team" note="Hire someone to run your accounts, or run them for others."><Button asChild><Link to="/dashboard/discover">Find people</Link></Button></PageHeader>
+      <div className="space-y-9">
         {list("Waiting for your answer", asked)}
         {list("Working for you", rest.filter((t) => t.owner_id === userId))}
         {list("People you work for", rest.filter((t) => t.member_id === userId))}

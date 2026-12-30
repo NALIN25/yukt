@@ -25,25 +25,3 @@ export function Reveal({ children, className, delay = 0 }: { children: ReactNode
   const { ref, seen } = useSeen<HTMLDivElement>();
   return <div ref={ref} className={cn("reveal", seen && "is-seen", className)} style={{ "--delay": `${delay}ms` } as CSSProperties}>{children}</div>;
 }
-
-/** Counts up to a figure once. The final figure is what screen readers get. */
-export function CountUp({ to, format }: { to: number; format: (n: number) => string }) {
-  const { ref, seen } = useSeen<HTMLSpanElement>("0px");
-  const [now, setNow] = useState(() => (still() ? to : 0));
-  const from = useRef(now);
-  useEffect(() => {
-    if (!seen) return;
-    if (still()) return setNow(to);
-    const start = performance.now();
-    const begin = from.current;
-    let frame = requestAnimationFrame(function step(t) {
-      const p = Math.min(1, Math.max(0, (t - start) / 700));
-      const value = begin + (to - begin) * (1 - (1 - p) ** 3);
-      from.current = value;
-      setNow(value);
-      if (p < 1) frame = requestAnimationFrame(step);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [to, seen]);
-  return <span ref={ref}><span aria-hidden>{format(now)}</span><span className="sr-only">{format(to)}</span></span>;
-}

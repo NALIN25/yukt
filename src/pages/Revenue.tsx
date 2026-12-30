@@ -63,18 +63,18 @@ export default function Revenue() {
   const recent = rows.filter((r) => r.received_on.slice(0, 7) >= from);
   return (
     <>
-      <PageHeader title="Revenue" note="What you earned, from every platform and every deal."><Button onClick={() => setAdding(true)}><Plus />Add income</Button></PageHeader>
+      <PageHeader title="Revenue"><Button onClick={() => setAdding(true)}><Plus />Add income</Button></PageHeader>
       {!rows.length && !owed.length ? (
         <Panel><Empty icon={IndianRupee} title="No income recorded yet" action={<Button onClick={() => setAdding(true)}>Add income</Button>}>Add past payments, connect YouTube for ad revenue, or get paid through a Yukt contract.</Empty></Panel>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-9">
           <Stats>
-            <Stat label="This month so far" value={current.value} format={inr}><span className="text-sm text-muted-foreground">Updated as payments arrive</span></Stat>
+            <Stat label="This month so far" value={current.value} format={inr}></Stat>
             <Stat label="Last month" value={last.value} format={inr}><Delta value={change(last.value, months[months.length - 3].value)} /></Stat>
             <Stat label="Last 12 months" value={year} format={inrShort}><span className="text-sm text-muted-foreground">{inrShort(year / Math.max(1, months.filter((m) => m.value > 0).length))} in an average earning month</span></Stat>
             <Stat label="Still to come from contracts" value={sum(owed, (m) => m.amount)} format={inrShort}><span className="text-sm text-muted-foreground">{owed.length} {owed.length === 1 ? "payment" : "payments"} not made yet</span></Stat>
           </Stats>
-          <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+          <div className="grid gap-x-12 gap-y-9 lg:grid-cols-[1.6fr_1fr]">
             <Panel title="Income by month"><Trend type="bar" data={months.map((m) => ({ label: m.label, detail: `${m.label} ${m.key.slice(0, 4)}`, value: m.value }))} name="income" format={inrShort} height={260} /></Panel>
             <Panel title="Where it comes from"><Bars format={inrShort} rows={groupTotals(recent, (r) => r.kind, (r) => Number(r.amount)).map((g) => ({ ...g, label: REVENUE[g.key as RevenueKind] }))} /></Panel>
           </div>

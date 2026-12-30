@@ -21,7 +21,7 @@ export function Trend({ data, format, name, type = "area", height = 240 }: Trend
         content={({ active, payload }) => {
           const p = active && (payload?.[0]?.payload as Point);
           return p ? (
-            <div className="rounded-lg border bg-popover px-3 py-2 text-sm shadow-md">
+            <div className="rounded-md border bg-popover px-3 py-2 text-sm shadow-md">
               <div className="text-muted-foreground">{p.detail || p.label}</div>
               <div className="font-semibold">{format(p.value)} {name}</div>
             </div>
@@ -46,12 +46,12 @@ export function Trend({ data, format, name, type = "area", height = 240 }: Trend
             {type === "area" ? (
               <AreaChart data={data} margin={margin}>
                 {shared}
-                <Area dataKey="value" type="monotone" stroke="hsl(var(--primary))" strokeWidth={2} fill="hsl(var(--primary))" fillOpacity={0.1} dot={false} activeDot={{ r: 5, stroke: "hsl(var(--card))", strokeWidth: 2 }} isAnimationActive={!still()} animationDuration={700} />
+                <Area dataKey="value" type="monotone" stroke="hsl(var(--brand))" strokeWidth={2} fill="hsl(var(--brand))" fillOpacity={0.1} dot={false} activeDot={{ r: 5, stroke: "hsl(var(--card))", strokeWidth: 2 }} isAnimationActive={!still()} animationDuration={250} />
               </AreaChart>
             ) : (
               <BarChart data={data} margin={margin}>
                 {shared}
-                <Bar dataKey="value" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} maxBarSize={36} isAnimationActive={!still()} animationDuration={700} />
+                <Bar dataKey="value" fill="hsl(var(--brand))" radius={[2, 2, 0, 0]} maxBarSize={28} isAnimationActive={!still()} animationDuration={250} />
               </BarChart>
             )}
           </ResponsiveContainer>
@@ -70,7 +70,7 @@ export function Bars({ rows, format, className }: { rows: { key: string; label: 
       {rows.map((r) => (
         <li key={r.key}>
           <div className="mb-1 flex items-center justify-between gap-3 text-sm"><span className="flex min-w-0 items-center gap-2">{r.label}</span><span className="font-medium tabular-nums">{format(r.value)}</span></div>
-          <div className="h-2 rounded-r"><div className="h-full min-w-[2px] rounded-r bg-primary" style={{ width: `${(100 * r.value) / top}%` }} /></div>
+          <div className="h-2 rounded-r"><div className="h-full min-w-[2px] rounded-r bg-brand" style={{ width: `${(100 * r.value) / top}%` }} /></div>
         </li>
       ))}
     </ul>

@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Plus, Sparkles, Trash2 } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, ExternalLink, Plus, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Answer } from "@/components/app/Answer";
@@ -58,7 +58,7 @@ function Editor({ item, ownerId, readOnly, onClose }: { item: Partial<ContentIte
         </fieldset>
         {!locked && (
           <div className="rounded-lg border p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">Need a caption?</p><Button type="button" size="sm" variant="outline" disabled={!f.title.trim() || ai.running} onClick={() => ai.run("caption", { post: f.title, platform: PLATFORMS[f.platform].name, format: KINDS[f.kind], notes: f.caption })}><Sparkles className="text-primary" />Write with AI</Button></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">Need a caption?</p><Button type="button" size="sm" variant="outline" disabled={!f.title.trim() || ai.running} onClick={() => ai.run("caption", { post: f.title, platform: PLATFORMS[f.platform].name, format: KINDS[f.kind], notes: f.caption })}>Write with AI</Button></div>
             {(ai.text || ai.error || ai.running) && <div className="mt-3 border-t pt-3"><Answer ai={ai} waiting="Writing" /></div>}
           </div>
         )}
@@ -81,7 +81,7 @@ function Calendar({ items, onPick, onDay }: { items: ContentItem[]; onPick: (c: 
   const on = (d: Date) => items.filter((c) => when(c) && new Date(when(c)!).toDateString() === d.toDateString());
   const today = new Date().toDateString();
   return (
-    <div className="panel p-4 sm:p-5">
+    <div>
       <div className="mb-4 flex items-center gap-2"><h2 className="flex-1 text-lg font-semibold">{month.toLocaleDateString("en-IN", { month: "long", year: "numeric" })}</h2><Button variant="outline" size="icon" aria-label="Previous month" onClick={() => move(-1)}><ChevronLeft /></Button><Button variant="outline" size="icon" aria-label="Next month" onClick={() => move(1)}><ChevronRight /></Button></div>
       <div className="hidden grid-cols-7 overflow-hidden rounded-lg border md:grid">
         {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((d) => <div key={d} className="border-b bg-muted px-2 py-1.5 text-sm text-muted-foreground">{d}</div>)}
@@ -91,7 +91,7 @@ function Calendar({ items, onPick, onDay }: { items: ContentItem[]; onPick: (c: 
               <span className={cn("grid h-6 min-w-6 place-items-center rounded-full px-1 text-sm", d.toDateString() === today && "bg-primary font-semibold text-primary-foreground")}>{d.getDate()}</span>
               {onDay && <button className="rounded p-1 opacity-0 hover:bg-accent focus-visible:opacity-100 group-hover:opacity-100" aria-label={`Add content on ${shortDate(d)}`} onClick={() => onDay(d)}><Plus className="h-3.5 w-3.5" /></button>}
             </div>
-            <div className="mt-1 space-y-1">{on(d).map((c) => <button key={c.id} onClick={() => onPick(c)} title={c.title} className={cn("flex w-full items-center gap-1.5 rounded px-1 py-1 text-left text-xs hover:bg-accent focus-visible:ring-inset", c.status === "published" ? "text-muted-foreground" : "bg-primary/10 font-medium")}><PlatformIcon id={c.platform} size={16} className="rounded" /><span className="truncate">{c.title}</span></button>)}</div>
+            <div className="mt-1 space-y-1">{on(d).map((c) => <button key={c.id} onClick={() => onPick(c)} title={c.title} className={cn("flex w-full items-center gap-1.5 rounded px-1 py-1 text-left text-xs hover:bg-accent focus-visible:ring-inset", c.status === "published" ? "text-muted-foreground" : "bg-muted font-medium")}><PlatformIcon id={c.platform} size={16} className="rounded" /><span className="truncate">{c.title}</span></button>)}</div>
           </div>
         ))}
       </div>
@@ -113,25 +113,25 @@ export default function Content() {
   if (error) return <Problem error={error} />;
   return (
     <>
-      <PageHeader title="Content" note="Ideas, drafts and posts for every platform.">
+      <PageHeader title="Content">
         <Segmented label="View" value={view} onChange={setView} options={[["board", "Board"], ["calendar", "Calendar"]]} />
         {canEdit && <Button onClick={() => setEditing({})}><Plus />Add content</Button>}
       </PageHeader>
       {!rows.length ? (
-        <div className="panel"><Empty icon={CalendarDays} title="Nothing here yet" action={canEdit && <Button onClick={() => setEditing({})}>Add your first idea</Button>}>Start with an idea, or add a post you already published to begin tracking it.</Empty></div>
+        <div className="border-t"><Empty icon={CalendarDays} title="Nothing here yet" action={canEdit && <Button onClick={() => setEditing({})}>Add your first idea</Button>}>Start with an idea, or add a post you already published to begin tracking it.</Empty></div>
       ) : view === "calendar" ? (
         <Calendar items={rows} onPick={setEditing} onDay={canEdit ? (d) => { d.setHours(19); setEditing({ status: "scheduled", scheduled_for: d.toISOString() }); } : undefined} />
       ) : (
-        <div className="grid items-start gap-5 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid items-start gap-x-12 gap-y-9 md:grid-cols-2 xl:grid-cols-4">
           {lanes.map(({ s, items }) => (
             <section key={s} aria-label={STATUSES[s]} className="min-w-0">
-              <h2 className="mb-3 flex items-baseline gap-2 border-b-2 border-foreground/80 pb-2 font-semibold">{STATUSES[s]}<span className="font-body text-sm font-normal text-muted-foreground">{items.length}</span></h2>
-              <ul className="space-y-2.5">
+              <h2 className="mb-3 flex items-baseline gap-2 border-b pb-2 font-semibold">{STATUSES[s]}<span className="font-body text-sm font-normal text-muted-foreground">{items.length}</span></h2>
+              <ul className="divide-y">
                 {items.slice(0, 8).map((c) => (
                   <li key={c.id}>
-                    <button onClick={() => setEditing(c)} className="panel flex w-full items-start gap-3 p-3.5 text-left transition-colors hover:border-input">
+                    <button onClick={() => setEditing(c)} className="group flex w-full items-start gap-3 py-3 text-left">
                       <PlatformIcon id={c.platform} />
-                      <span className="min-w-0"><span className="block font-medium leading-snug">{c.title}</span><span className="mt-1 block text-sm text-muted-foreground">{KINDS[c.kind]}{s === "published" ? `, ${shortDate(c.published_at!)}, ${compact(c.views)} views` : c.scheduled_for ? `, ${due(c.scheduled_for)} at ${clock(c.scheduled_for)}` : ""}</span></span>
+                      <span className="min-w-0"><span className="block font-medium leading-snug group-hover:underline">{c.title}</span><span className="mt-1 block text-sm text-muted-foreground">{KINDS[c.kind]}{s === "published" ? `, ${shortDate(c.published_at!)}, ${compact(c.views)} views` : c.scheduled_for ? `, ${due(c.scheduled_for)} at ${clock(c.scheduled_for)}` : ""}</span></span>
                     </button>
                   </li>
                 ))}

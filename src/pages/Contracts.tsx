@@ -65,15 +65,15 @@ function Card({ c, steps, other }: { c: Contract; steps: Milestone[]; other?: Pr
   const [label, tone] = STATUS[c.status];
   const paid = sum(steps.filter((m) => m.status === "paid"), (m) => m.amount);
   return (
-    <article className="panel p-5 sm:p-6">
+    <article className="border-t pt-6">
       <header className="flex flex-wrap items-start gap-4">
-        <Face person={other} size={44} />
-        <div className="min-w-0 flex-1 basis-52"><h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">{c.title}<Tag tone={tone}>{label}</Tag></h2><p className="mt-0.5 text-muted-foreground">With {other ? <Link className="rounded text-foreground hover:underline" to={`/dashboard/people/${other.user_id}`}>{other.name}</Link> : "a member"}{c.deadline && c.status !== "completed" && <span title={longDate(c.deadline)}>, due {due(c.deadline)}</span>}</p></div>
-        <div className="sm:text-right"><p className="font-heading text-2xl font-semibold">{inr(c.total_amount)}</p><p className="text-sm text-muted-foreground">{inr(paid)} paid</p></div>
+        <Face person={other} size={40} />
+        <div className="min-w-0 flex-1 basis-52"><h2 className="flex flex-wrap items-center gap-x-3 text-lg font-semibold">{c.title}<Tag tone={tone}>{label}</Tag></h2><p className="mt-0.5 text-muted-foreground">With {other ? <Link className="rounded text-foreground hover:underline" to={`/dashboard/people/${other.user_id}`}>{other.name}</Link> : "a member"}{c.deadline && c.status !== "completed" && <span title={longDate(c.deadline)}>, due {due(c.deadline)}</span>}</p></div>
+        <div className="sm:text-right"><p className="text-lg font-semibold tabular-nums">{inr(c.total_amount)}</p><p className="text-sm text-muted-foreground">{inr(paid)} paid</p></div>
       </header>
-      {c.guidelines && <details className="mt-4 rounded-lg bg-muted px-4 py-3"><summary className="cursor-pointer font-medium">Terms</summary><p className="mt-2 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{c.guidelines}</p></details>}
+      {c.guidelines && <details className="mt-3 pl-14"><summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">Terms</summary><p className="mt-2 whitespace-pre-line text-sm [overflow-wrap:anywhere]">{c.guidelines}</p></details>}
       <ol className="mt-5">{steps.map((m) => <Step key={m.id} m={m} contract={c} brand={brand && c.brand_id === userId} canSubmit={!brand && (isMine || role === "manager")} />)}</ol>
-      <footer className="mt-5 flex flex-wrap gap-2 border-t pt-4">
+      <footer className="mt-5 flex flex-wrap gap-2 pl-9">
         {c.status === "draft" && isMine && (brand ? <Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => store().call("respond_contract", { contract: c.id, accept: false }), "Offer withdrawn")}>Withdraw the offer</Button> : <><Button size="sm" disabled={busy} onClick={() => run(() => store().call("respond_contract", { contract: c.id, accept: true }), "Accepted. Work can start.")}>Accept the offer</Button><Button size="sm" variant="outline" disabled={busy} onClick={() => run(() => store().call("respond_contract", { contract: c.id, accept: false }), "Declined")}>Decline</Button></>)}
         {other && <Button size="sm" variant="ghost" onClick={() => open(other.user_id)}><MessageCircle />Message</Button>}
       </footer>
@@ -88,15 +88,15 @@ export default function Contracts() {
   const { rows: steps } = useList("milestones", { in: ["contract_id", rows.map((c) => c.id)], order: ["created_at", "asc"] });
   const other = (c: Contract) => (c.brand_id === ownerId ? c.creator_id : c.brand_id);
   const { rows: people } = useList("profiles", { in: ["user_id", [...new Set(rows.map(other))]] });
-  if (!canSeeMoney) return <><PageHeader title="Contracts" /><div className="panel"><Empty title="You do not have access to this">Your role on {owner.name}'s team does not include contracts.</Empty></div></>;
+  if (!canSeeMoney) return <><PageHeader title="Contracts" /><div className="border-t"><Empty title="You do not have access to this">Your role on {owner.name}'s team does not include contracts.</Empty></div></>;
   if (loading) return <Loading />;
   if (error) return <Problem error={error} />;
   const shown = rows.filter((c) => (c.status === "draft" || c.status === "active") === (tab === "open"));
   return (
     <>
-      <PageHeader title="Contracts" note="Who does what, when it is due and what has been paid."><Segmented label="Show" value={tab} onChange={setTab} options={[["open", "Current"], ["done", "Past"]]} /></PageHeader>
-      {shown.length ? <div className="space-y-5">{shown.map((c) => <Card key={c.id} c={c} steps={steps.filter((m) => m.contract_id === c.id)} other={people.find((p) => p.user_id === other(c))} />)}</div> : (
-        <div className="panel"><Empty icon={FileSignature} title={tab === "open" ? "No current contracts" : "No past contracts"} action={tab === "open" && <Button asChild><Link to={owner.role === "brand" ? "/dashboard/discover" : "/dashboard/campaigns"}>{owner.role === "brand" ? "Find a creator" : "Find work"}</Link></Button>}>{owner.role === "brand" ? "Send an offer from someone's profile, or accept an application to a campaign." : "Offers from brands show up here, ready to accept or decline."}</Empty></div>
+      <PageHeader title="Contracts"><Segmented label="Show" value={tab} onChange={setTab} options={[["open", "Current"], ["done", "Past"]]} /></PageHeader>
+      {shown.length ? <div className="space-y-9">{shown.map((c) => <Card key={c.id} c={c} steps={steps.filter((m) => m.contract_id === c.id)} other={people.find((p) => p.user_id === other(c))} />)}</div> : (
+        <div className="border-t"><Empty icon={FileSignature} title={tab === "open" ? "No current contracts" : "No past contracts"} action={tab === "open" && <Button asChild><Link to={owner.role === "brand" ? "/dashboard/discover" : "/dashboard/campaigns"}>{owner.role === "brand" ? "Find a creator" : "Find work"}</Link></Button>}>{owner.role === "brand" ? "Send an offer from someone's profile, or accept an application to a campaign." : "Offers from brands show up here, ready to accept or decline."}</Empty></div>
       )}
     </>
   );

@@ -1,7 +1,7 @@
 import { Search } from "lucide-react";
 import { useDeferredValue, useMemo, useState } from "react";
 import { Empty, Loading, PageHeader, Problem, Segmented } from "@/components/app/bits";
-import { PersonCard } from "@/components/app/people";
+import { PersonRow } from "@/components/app/people";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAuth } from "@/contexts/AuthContext";
@@ -38,7 +38,7 @@ export default function Discover() {
   const filtered = JSON.stringify(f) !== JSON.stringify(blank);
   return (
     <>
-      <PageHeader title="Discover" note="Find people to work with, see their reach and rates, and message them directly." />
+      <PageHeader title="Discover" />
       <div className="mb-6 space-y-3">
         <Segmented label="Who to find" value={role} onChange={setRole} options={[["creator", "Creators"], ["brand", "Brands"], ["manager", "Managers"]]} />
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3 xl:grid-cols-[2fr_repeat(5,1fr)]">
@@ -53,10 +53,10 @@ export default function Discover() {
       {people.loading ? <Loading /> : people.error ? <Problem error={people.error} /> : shown.length ? (
         <>
           <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">{shown.length} {shown.length === 1 ? "person" : "people"}{people.rows.length === PAGE && ", newest first. Add a filter to see others."}</p>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{shown.map((p) => <PersonCard key={p.id} person={p} accounts={byUser.get(p.user_id) || []} />)}</div>
+          <ul className="divide-y border-y">{shown.map((p) => <PersonRow key={p.id} person={p} accounts={byUser.get(p.user_id) || []} />)}</ul>
         </>
       ) : (
-        <div className="panel"><Empty icon={Search} title={filtered ? "Nobody matches these filters" : "Nobody has joined here yet"} action={filtered && <Button variant="outline" onClick={() => setF(blank)}>Clear the filters</Button>}>{filtered ? "Try a wider reach or another topic." : "People appear here as soon as they finish their profile."}</Empty></div>
+        <div className="border-t"><Empty icon={Search} title={filtered ? "Nobody matches these filters" : "Nobody has joined here yet"} action={filtered && <Button variant="outline" onClick={() => setF(blank)}>Clear the filters</Button>}>{filtered ? "Try a wider reach or another topic." : "People appear here as soon as they finish their profile."}</Empty></div>
       )}
     </>
   );

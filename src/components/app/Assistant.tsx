@@ -1,4 +1,4 @@
-import { ArrowUp, Check, Sparkles, Square } from "lucide-react";
+import { ArrowUp, Check, Square } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Link } from "react-router-dom";
@@ -27,7 +27,7 @@ function Card({ p, onSave, onSkip, busy, allowed }: { p: Said["proposals"][numbe
   const chosen = p.type === "posts" ? { ...p, posts: p.posts.filter((_, i) => !out.includes(i)) } : p;
   const count = chosen.type === "posts" ? chosen.posts.length : 1;
   return (
-    <div className="rise rounded-xl border bg-card p-4">
+    <div className="rounded-lg border p-4">
       {p.type === "posts" && (
         <ul className="space-y-3">
           {p.posts.map((x, i) => (
@@ -44,7 +44,7 @@ function Card({ p, onSave, onSkip, busy, allowed }: { p: Said["proposals"][numbe
       {p.type === "income" && <p><b className="font-heading text-xl font-semibold">{inr(p.amount)}</b><span className="block text-sm text-muted-foreground">{REVENUE[p.kind]}, {shortDate(p.date)}{p.note && `. ${p.note}`}</span></p>}
       {p.type === "campaign" && <div><p className="font-medium">{p.title}</p><p className="mt-1 line-clamp-4 text-sm">{p.description}</p><p className="mt-1 text-sm text-muted-foreground">{p.budget ? inr(p.budget) : "No budget yet"}{p.deadline && `, by ${shortDate(p.deadline)}`}</p></div>}
       <div className="mt-4 flex items-center gap-2 border-t pt-3">
-        {p.state === "saved" ? <span className="flex items-center gap-2 text-sm"><Check className="h-4 w-4 text-success" aria-hidden />Saved. <Link className="rounded text-primary underline underline-offset-4" to={WHERE[p.type]}>Open it</Link></span>
+        {p.state === "saved" ? <span className="flex items-center gap-2 text-sm"><Check className="h-4 w-4 text-success" aria-hidden />Saved. <Link className="text-link" to={WHERE[p.type]}>Open it</Link></span>
           : p.state === "skipped" ? <span className="text-sm text-muted-foreground">Not added</span>
           : !allowed ? <span className="text-sm text-muted-foreground">Your role on this account cannot add this.</span>
           : <><Button size="sm" disabled={busy || !count} onClick={() => onSave(chosen)}>{p.type === "posts" ? `Add ${count} to calendar` : p.type === "income" ? "Save income" : "Save as draft"}</Button><Button size="sm" variant="ghost" onClick={onSkip}>Not now</Button></>}
@@ -105,13 +105,13 @@ export default function Assistant({ open, question, onClose }: { open: boolean; 
         <div className="border-b px-5 py-4 pr-12"><SheetTitle className="text-lg">Yukt AI</SheetTitle><SheetDescription>{isMine ? "Knows your posts, numbers and deals." : `Looking at ${owner.name}'s account.`}{demo && " Example answers in this demo."}</SheetDescription></div>
         <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5" role="log" aria-label="Conversation" aria-busy={running}>
           {!said.length && (
-            <div className="settle space-y-2">
-              <p className="pb-2 text-muted-foreground">Ask about your numbers, or have it plan posts and note income. Nothing is saved until you say so.</p>
-              {STARTERS[owner.role].map((q) => <button key={q} onClick={() => ask(q)} className="flex w-full items-center gap-3 rounded-xl border bg-card px-4 py-3 text-left font-medium transition-colors hover:border-primary hover:text-primary"><Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden />{q}</button>)}
+            <div>
+              <p className="pb-4 text-muted-foreground">Ask about your numbers, or have it plan posts and note income. Nothing is saved until you say so.</p>
+              {STARTERS[owner.role].map((q) => <button key={q} onClick={() => ask(q)} className="block w-full border-t py-3 text-left hover:underline">{q}</button>)}
             </div>
           )}
           {said.map((s, t) => s.role === "user" ? (
-            <p key={t} className="rise ml-10 w-fit max-w-full justify-self-end whitespace-pre-line rounded-2xl rounded-br-md bg-foreground px-4 py-2.5 text-background" style={{ marginLeft: "auto" }}>{s.content}</p>
+            <p key={t} className="ml-10 w-fit max-w-full justify-self-end whitespace-pre-line rounded-lg bg-muted px-3.5 py-2" style={{ marginLeft: "auto" }}>{s.content}</p>
           ) : (
             <div key={t} className="space-y-3">
               {!s.content && !s.error && running && t === said.length - 1 && <p className="animate-pulse text-muted-foreground">Reading {isMine ? "your" : "the"} numbers…</p>}

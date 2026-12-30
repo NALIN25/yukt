@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import { useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -8,7 +7,7 @@ import { TEAM_ROLES } from "@/lib/platforms";
 import { change, engagement, inWindow, sum } from "@/lib/stats";
 import { useList } from "@/lib/store";
 import type { PlatformId, Profile, TeamRole } from "@/lib/types";
-import { Face, PlatformIcon, Tag } from "./bits";
+import { Face, PlatformIcon } from "./bits";
 
 export interface RosterRow {
   person: Profile; platforms: PlatformId[]; followers: number;
@@ -82,11 +81,11 @@ export function RosterTable({ rows }: { rows: RosterRow[] }) {
   const { switchTo } = useWorkspace();
   const go = useNavigate();
   return (
-    <ul className="settle -my-4 divide-y">
+    <ul className="-my-4 divide-y">
       {rows.map(({ person, platforms, followers, managed, hired, todo }) => (
         <li key={person.user_id} className="grid items-center gap-x-6 gap-y-3 py-4 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(0,1.25fr)_minmax(0,2fr)_8.5rem]">
           <div className="flex min-w-0 items-center gap-3">
-            <Face person={person} size={44} />
+            <Face person={person} size={40} />
             <div className="min-w-0"><Link to={`/dashboard/people/${person.user_id}`} className="block truncate rounded font-medium hover:underline">{person.name}</Link><p className="mt-0.5 flex items-center gap-1.5 text-sm text-muted-foreground">{platforms.slice(0, 4).map((p) => <PlatformIcon key={p} id={p} size={18} className="rounded" />)}<span className="ml-0.5 truncate">{compact(followers)}{managed && `, you are ${TEAM_ROLES[managed.role].name.toLowerCase()}`}</span></p></div>
           </div>
           <div className="min-w-0 sm:order-last sm:col-span-2 xl:order-none xl:col-span-1">
@@ -104,9 +103,9 @@ export function RosterTable({ rows }: { rows: RosterRow[] }) {
                 <Fact label="Due">{hired.deadline ? due(hired.deadline) : "No date"}</Fact>
               </>}
             </dl>
-            {todo.length > 0 && <p className="mt-2 flex flex-wrap gap-1.5">{todo.map((t) => <Tag key={t} tone="wait">{t}</Tag>)}</p>}
+            {todo.length > 0 && <p className="mt-2 text-sm font-medium text-warning">{todo.join(", ")}</p>}
           </div>
-          {managed ? <Button size="sm" className="justify-self-start sm:justify-self-end" onClick={() => { switchTo(person.user_id); go("/dashboard"); }}>Open account<ArrowRight /></Button>
+          {managed ? <Button size="sm" variant="outline" className="justify-self-start sm:justify-self-end" onClick={() => { switchTo(person.user_id); go("/dashboard"); }}>Open account</Button>
             : <Button asChild size="sm" variant="outline" className="justify-self-start sm:justify-self-end"><Link to="/dashboard/contracts">Contracts</Link></Button>}
         </li>
       ))}

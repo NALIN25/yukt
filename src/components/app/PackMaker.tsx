@@ -1,4 +1,4 @@
-import { CalendarPlus, Copy, Sparkles } from "lucide-react";
+import { CalendarPlus, Copy } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -51,9 +51,9 @@ export function PackMaker() {
   const script = pack && [`Hook: ${pack.hooks[hook]}`, ...pack.script.map((s) => `${s.time}\nShot: ${s.shot}\nSay: ${s.say}${s.screen && `\nOn screen: ${s.screen}`}`)].join("\n\n");
   const caption = pack && `${pack.caption}\n\n${pack.hashtags.join(" ")}`;
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.7fr]">
-      <Panel>
-        <h2 className="text-xl font-semibold">Post pack</h2><p className="mb-5 mt-1 text-muted-foreground">Give it one idea. Get the hooks, shots, words, caption and tags, ready to film.</p>
+    <div className="grid items-start gap-x-12 gap-y-9 lg:grid-cols-[1fr_1.6fr]">
+      <Panel className="border-t-0 pt-0">
+        <h2 className="text-lg font-semibold">Post pack</h2><p className="mb-5 mt-1 text-muted-foreground">Give it one idea. Get the hooks, shots, words, caption and tags, ready to film.</p>
         <form className="space-y-4" onSubmit={make}>
           <Field label="Your idea">{(id) => <Textarea id={id} required rows={3} maxLength={3000} value={f.idea} onChange={set("idea")} placeholder="How nani washes out hair oil without ten shampoos" />}</Field>
           <Field label="Where will it go?">{(id) => <select id={id} className="native-select" value={f.format} onChange={set("format")}>{FORMATS.map(([n], i) => <option key={n} value={i}>{n}</option>)}</select>}</Field>
@@ -62,23 +62,23 @@ export function PackMaker() {
             <Field label="Length">{(id) => <select id={id} className="native-select" value={f.length} onChange={set("length")}>{["15 seconds", "30 seconds", "60 seconds", "3 minutes", "8 minutes"].map((x) => <option key={x}>{x}</option>)}</select>}</Field>
           </div>
           <Field label="Paid product (optional)">{(id) => <Input id={id} maxLength={300} value={f.product} onChange={set("product")} placeholder="Leave empty if no brand is paying" />}</Field>
-          <Submit busy={working} className="w-full">{!working && <Sparkles />}{working ? "Putting it together" : "Make the post pack"}</Submit>
+          <Submit busy={working} className="w-full">{working ? "Putting it together" : "Make the post pack"}</Submit>
         </form>
       </Panel>
-      <Panel className="min-h-[20rem]">
+      <Panel className="border-t-0 pt-0 lg:border-l lg:pl-12 min-h-[20rem]">
         <div aria-live="polite" aria-busy={working}>
           {error && <p role="alert" className="mb-4 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-          {!pack && !error && <div className="grid min-h-[17rem] place-items-center text-center text-muted-foreground"><p className={cn("max-w-xs", working && "animate-pulse")}>{working ? "Writing hooks, then shots, then the caption…" : "Your shot list and caption appear here, with a button to put the post on your calendar."}</p></div>}
+          {!pack && !error && <div className="text-muted-foreground"><p className={cn("max-w-xs", working && "animate-pulse")}>{working ? "Writing hooks, then shots, then the caption…" : "Your shot list and caption appear here, with a button to put the post on your calendar."}</p></div>}
           {pack && (
             <div className={cn("settle space-y-7 transition-opacity", working && "opacity-40")}>
-              <div><h2 className="text-2xl font-semibold">{pack.title}</h2><p className="mt-1 text-muted-foreground">Cover text: {pack.cover}</p></div>
+              <div><h2 className="text-xl font-semibold">{pack.title}</h2><p className="mt-1 text-muted-foreground">Cover text: {pack.cover}</p></div>
               <fieldset><legend className="mb-2 font-semibold">Pick a hook</legend>
-                <div className="space-y-2">{pack.hooks.map((h, i) => <label key={i} className={cn("flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 transition-colors", i === hook && "border-primary bg-primary/5")}><input type="radio" name="hook" className="accent-primary" checked={i === hook} onChange={() => setHook(i)} />{h}</label>)}</div>
+                <div className="space-y-2">{pack.hooks.map((h, i) => <label key={i} className={cn("flex cursor-pointer items-center gap-3 rounded-md border px-4 py-3 transition-colors", i === hook && "border-primary bg-primary/5")}><input type="radio" name="hook" className="accent-primary" checked={i === hook} onChange={() => setHook(i)} />{h}</label>)}</div>
               </fieldset>
               <div>
                 <div className="mb-2 flex items-center justify-between"><h3 className="font-semibold">Shots</h3><Button size="sm" variant="ghost" onClick={() => grab(script!)}><Copy />Copy script</Button></div>
                 <ol className="divide-y border-y">
-                  {pack.script.map((s, i) => <li key={i} className="grid gap-x-5 gap-y-1 py-3 sm:grid-cols-[4.5rem_1fr_1.2fr]"><span className="font-medium tabular-nums text-primary">{s.time}</span><span className="text-muted-foreground">{s.shot}</span><span>{s.say}{s.screen && <span className="mt-1 block text-sm text-muted-foreground">On screen: {s.screen}</span>}</span></li>)}
+                  {pack.script.map((s, i) => <li key={i} className="grid gap-x-5 gap-y-1 py-3 sm:grid-cols-[4.5rem_1fr_1.2fr]"><span className="font-medium tabular-nums">{s.time}</span><span className="text-muted-foreground">{s.shot}</span><span>{s.say}{s.screen && <span className="mt-1 block text-sm text-muted-foreground">On screen: {s.screen}</span>}</span></li>)}
                 </ol>
               </div>
               <div>

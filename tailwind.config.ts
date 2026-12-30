@@ -18,7 +18,7 @@ export default {
         border: c("border"), input: c("input"), ring: c("ring"), background: c("background"), foreground: c("foreground"),
         primary: pair("primary"), secondary: pair("secondary"), muted: pair("muted"), accent: pair("accent"),
         destructive: pair("destructive"), card: pair("card"), popover: pair("popover"),
-        peacock: c("peacock"), marigold: c("marigold"), success: c("success"), warning: c("warning"),
+        brand: c("brand"), peacock: c("peacock"), marigold: c("marigold"), success: c("success"), warning: c("warning"),
       },
       borderRadius: { lg: "var(--radius)", md: "calc(var(--radius) - 2px)", sm: "calc(var(--radius) - 4px)" },
       keyframes: {

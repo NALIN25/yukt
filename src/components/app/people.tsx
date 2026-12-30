@@ -1,4 +1,3 @@
-import { MapPin, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -6,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAuth } from "@/contexts/AuthContext";
 import { compact, inr } from "@/lib/format";
-import { ROLES, TEAM_ROLES } from "@/lib/platforms";
+import { TEAM_ROLES } from "@/lib/platforms";
 import { store, useAction } from "@/lib/store";
 import { sum } from "@/lib/stats";
 import type { Profile, SocialAccount, TeamRole } from "@/lib/types";
@@ -20,32 +19,26 @@ export function useMessage() {
   return { open, busy };
 }
 
-export function PersonCard({ person, accounts }: { person: Profile; accounts: SocialAccount[] }) {
+export function PersonRow({ person, accounts }: { person: Profile; accounts: SocialAccount[] }) {
   const total = sum(accounts.filter((a) => a.platform !== "whatsapp"), (a) => a.followers);
   const { open, busy } = useMessage();
   return (
-    <article className="panel lift relative flex flex-col p-5 focus-within:border-input hover:border-input">
-      <div className="flex items-start gap-3">
-        <Face person={person} size={48} />
-        <div className="min-w-0 flex-1">
-          <h3 className="truncate text-lg font-semibold"><Link className="after:absolute after:inset-0" to={`/dashboard/people/${person.user_id}`}>{person.name}</Link></h3>
-          <p className="text-sm text-muted-foreground">{ROLES[person.role].name}</p>
+    <li className="relative grid items-center gap-x-6 gap-y-2 py-4 hover:bg-muted/50 sm:grid-cols-[minmax(0,1fr)_auto] lg:grid-cols-[minmax(0,1fr)_10rem_8rem_auto]">
+      <div className="flex min-w-0 items-start gap-3">
+        <Face person={person} />
+        <div className="min-w-0">
+          <h3 className="flex flex-wrap items-baseline gap-x-2 font-body text-[15px] font-semibold"><Link className="after:absolute after:inset-0" to={`/dashboard/people/${person.user_id}`}>{person.name}</Link>{person.available && <Tag tone="good">{person.role === "brand" ? "Hiring" : "Open to work"}</Tag>}</h3>
+          <p className="line-clamp-2">{person.headline}</p>
+          <p className="text-sm text-muted-foreground">{[...person.niches.slice(0, 3), person.location].filter(Boolean).join(", ")}</p>
         </div>
-        {person.available && <Tag tone="good">{person.role === "brand" ? "Hiring" : "Open to work"}</Tag>}
       </div>
-      <p className="mt-3 line-clamp-2 min-h-[2.8em]">{person.headline}</p>
-      <div className="mt-3 flex flex-wrap gap-1.5">{person.niches.slice(0, 3).map((n) => <Tag key={n}>{n}</Tag>)}</div>
-      <div className="mt-4 flex items-center gap-1.5">
-        {accounts.slice(0, 4).map((a) => <PlatformIcon key={a.id} id={a.platform} size={24} />)}
-        {total > 0 && <span className="ml-1 text-sm"><b className="font-semibold">{compact(total)}</b> <span className="text-muted-foreground">followers</span></span>}
+      <div className="flex items-center gap-3 max-lg:pl-[3.25rem] sm:max-lg:col-start-1 lg:block">
+        {total > 0 && <p className="whitespace-nowrap tabular-nums"><b className="font-semibold">{compact(total)}</b> <span className="text-sm text-muted-foreground">followers</span></p>}
+        <p className="flex gap-1 lg:mt-1">{accounts.slice(0, 4).map((a) => <PlatformIcon key={a.id} id={a.platform} size={18} className="rounded" />)}</p>
       </div>
-      <div className="mt-4 flex items-center justify-between gap-2 border-t pt-4 text-sm">
-        <span className="min-w-0 truncate">
-          {person.rate_from ? <>From <b className="font-semibold">{inr(person.rate_from)}</b></> : person.location ? <span className="inline-flex items-center gap-1 text-muted-foreground"><MapPin className="h-3.5 w-3.5" aria-hidden />{person.location}</span> : null}
-        </span>
-        <Button size="sm" variant="outline" className="relative" disabled={busy} onClick={() => open(person.user_id)}><MessageCircle />Message</Button>
-      </div>
-    </article>
+      <p className="whitespace-nowrap tabular-nums max-lg:pl-[3.25rem] sm:max-lg:col-start-1">{person.rate_from ? <><span className="text-sm text-muted-foreground">From</span> {inr(person.rate_from)}</> : <span className="text-sm text-muted-foreground">{person.role === "brand" ? "" : "Ask for rate"}</span>}</p>
+      <Button size="sm" variant="outline" className="relative justify-self-start max-sm:ml-[3.25rem] sm:max-lg:col-start-2 sm:max-lg:row-start-1" disabled={busy} onClick={() => open(person.user_id)}>Message</Button>
+    </li>
   );
 }
 

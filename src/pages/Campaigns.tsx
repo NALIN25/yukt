@@ -1,4 +1,4 @@
-import { Megaphone, Plus, Sparkles } from "lucide-react";
+import { Megaphone, Plus } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Answer } from "@/components/app/Answer";
@@ -40,7 +40,7 @@ export function CampaignForm({ campaign, brandId, onClose }: { campaign?: Campai
         <Field label="What is it about?">{(id) => <Textarea id={id} required rows={3} maxLength={3000} value={f.description} onChange={set("description")} />}</Field>
         <Field label="Brief and rules" hint="Creators see this, and it becomes the terms of the contract.">{(id) => <Textarea id={id} rows={6} maxLength={6000} value={f.guidelines} onChange={set("guidelines")} />}</Field>
         <div className="rounded-lg border p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">Let AI write the brief</p><Button type="button" size="sm" variant="outline" disabled={!f.title.trim() || !f.description.trim() || ai.running} onClick={() => ai.run("brief", { campaign: f.title, about: f.description, topic: f.niche, format: f.format, budget_rupees: f.budget, deadline: f.deadline, rules: f.guidelines })}><Sparkles className="text-primary" />Write it</Button></div>
+          <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-medium">Let AI write the brief</p><Button type="button" size="sm" variant="outline" disabled={!f.title.trim() || !f.description.trim() || ai.running} onClick={() => ai.run("brief", { campaign: f.title, about: f.description, topic: f.niche, format: f.format, budget_rupees: f.budget, deadline: f.deadline, rules: f.guidelines })}>Write it</Button></div>
           {ai.text || ai.error || ai.running ? <div className="mt-3 border-t pt-3"><Answer ai={ai} waiting="Writing" />{ai.text && !ai.running && <Button type="button" size="sm" className="mt-3" onClick={() => setF({ ...f, guidelines: ai.text.slice(0, 6000) })}>Use as the brief</Button>}</div> : <p className="mt-1 text-sm text-muted-foreground">Fill in the name and what it is about first.</p>}
         </div>
         <Submit busy={busy}>{campaign ? "Save changes" : "Open campaign"}</Submit>
@@ -51,12 +51,12 @@ export function CampaignForm({ campaign, brandId, onClose }: { campaign?: Campai
 
 function List({ rows, brands, tag }: { rows: Campaign[]; brands: Map<string, string>; tag?: (c: Campaign) => React.ReactNode }) {
   return (
-    <ul className="panel divide-y">
+    <ul className="divide-y border-y">
       {rows.map((c) => (
         <li key={c.id}>
-          <Link to={`/dashboard/campaigns/${c.id}`} className="group grid gap-x-6 gap-y-2 p-5 focus-visible:ring-inset sm:grid-cols-[1fr_auto]">
-            <div className="min-w-0"><h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold group-hover:text-primary">{c.title}{tag?.(c)}</h2><p className="mt-0.5 line-clamp-2 max-w-2xl text-muted-foreground">{c.description}</p><p className="mt-2 text-sm text-muted-foreground">{[brands.get(c.brand_id), c.niche, c.content_format].filter(Boolean).join(", ")}</p></div>
-            <div className="sm:text-right"><p className="font-heading text-xl font-semibold">{inr(c.total_budget)}</p>{c.deadline && <p className="text-sm text-muted-foreground">Finish {/^\d/.test(due(c.deadline)) ? `by ${due(c.deadline)}` : due(c.deadline)}</p>}</div>
+          <Link to={`/dashboard/campaigns/${c.id}`} className="group grid gap-x-6 gap-y-2 py-5 focus-visible:ring-inset sm:grid-cols-[1fr_auto]">
+            <div className="min-w-0"><h2 className="flex flex-wrap items-center gap-x-3 text-base font-semibold group-hover:underline">{c.title}{tag?.(c)}</h2><p className="mt-0.5 line-clamp-2 max-w-2xl text-muted-foreground">{c.description}</p><p className="mt-2 text-sm text-muted-foreground">{[brands.get(c.brand_id), c.niche, c.content_format].filter(Boolean).join(", ")}</p></div>
+            <div className="sm:text-right"><p className="font-semibold tabular-nums">{inr(c.total_budget)}</p>{c.deadline && <p className="text-sm text-muted-foreground">Finish {/^\d/.test(due(c.deadline)) ? `by ${due(c.deadline)}` : due(c.deadline)}</p>}</div>
           </Link>
         </li>
       ))}
@@ -85,14 +85,14 @@ export default function Campaigns() {
   if (open.error) return <Problem error={open.error} />;
   return (
     <>
-      <PageHeader title="Campaigns" note={brand ? "Post the work, compare who applies, choose who to hire." : "Paid work from brands. Apply with a short pitch and your rate."}>
+      <PageHeader title="Campaigns" note={brand ? undefined : "Paid work from brands. Apply with a short pitch and your rate."}>
         <Segmented label="Show" value={tab} onChange={setTab} options={[["find", brand ? "All open" : "Find work"], ["mine", brand ? "Your campaigns" : "You applied"]]} />
         {brand && <Button onClick={() => setAdding(true)}><Plus />New campaign</Button>}
       </PageHeader>
       {tab === "find" ? (
         <>
           <div className="mb-4 w-48"><select aria-label="Topic" className="native-select" value={niche} onChange={(e) => setNiche(e.target.value)}><option value="">Any topic</option>{NICHES.map((n) => <option key={n}>{n}</option>)}</select></div>
-          {find.length ? <List rows={find} brands={brands} tag={(c) => applied.some((a) => a.campaign_id === c.id) && <Tag tone="brand">Applied</Tag>} /> : <div className="panel"><Empty icon={Megaphone} title={niche ? `No open ${niche.toLowerCase()} campaigns` : "No open campaigns right now"} action={<Button variant="outline" onClick={() => go("/dashboard/discover")}>Find brands to message</Button>}>New ones show up here the moment a brand opens them.</Empty></div>}
+          {find.length ? <List rows={find} brands={brands} tag={(c) => applied.some((a) => a.campaign_id === c.id) && <Tag tone="brand">Applied</Tag>} /> : <div className="border-t"><Empty icon={Megaphone} title={niche ? `No open ${niche.toLowerCase()} campaigns` : "No open campaigns right now"} action={<Button variant="outline" onClick={() => go("/dashboard/discover")}>Find brands to message</Button>}>New ones show up here the moment a brand opens them.</Empty></div>}
         </>
       ) : mine.length ? (
         <List rows={mine} brands={brands} tag={(c) => {
@@ -104,7 +104,7 @@ export default function Campaigns() {
           return <><Tag tone={c.status === "active" ? "good" : "neutral"}>{CAMPAIGN_STATUS[c.status]}</Tag>{n > 0 && <Tag tone="wait">{n} to decide</Tag>}</>;
         }} />
       ) : (
-        <div className="panel"><Empty icon={Megaphone} title={brand ? "You have not posted a campaign" : "You have not applied yet"} action={brand ? <Button onClick={() => setAdding(true)}>Post your first campaign</Button> : <Button onClick={() => setTab("find")}>Find work</Button>}>{brand ? "Say what you need and what you pay. Creators apply with a pitch and a rate." : "Your applications and their answers are kept here."}</Empty></div>
+        <div className="border-t"><Empty icon={Megaphone} title={brand ? "You have not posted a campaign" : "You have not applied yet"} action={brand ? <Button onClick={() => setAdding(true)}>Post your first campaign</Button> : <Button onClick={() => setTab("find")}>Find work</Button>}>{brand ? "Say what you need and what you pay. Creators apply with a pitch and a rate." : "Your applications and their answers are kept here."}</Empty></div>
       )}
       {adding && <CampaignForm brandId={profile!.id} onClose={() => { setAdding(false); setTab("mine"); }} />}
     </>

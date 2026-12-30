@@ -74,10 +74,10 @@ export default function Accounts() {
   const synced = rows.some((a) => a.source === "api");
   return (
     <>
-      <PageHeader title="Accounts" note="Every platform you use, in one place.">
+      <PageHeader title="Accounts">
         {synced && isMine && <Button variant="outline" disabled={busy || !!demo} onClick={() => run(async () => { const r = await (await api("/api/sync")).json(); if (r.failed) throw new Error("Some accounts could not be updated. Check them below."); }, "Up to date")}><RefreshCw className={busy ? "animate-spin" : ""} />Update now</Button>}
       </PageHeader>
-      <div className="space-y-5">
+      <div className="space-y-9">
         <ConnectMeta />
         {rows.length > 0 && (
           <Panel title="Your accounts">

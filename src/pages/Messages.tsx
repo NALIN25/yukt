@@ -43,7 +43,7 @@ function Thread({ id, other, draft }: { id: string; other?: Profile; draft?: str
             <div key={m.id}>
               {(!i || shortDate(messages[i - 1].created_at) !== day) && <p className="py-3 text-center text-sm text-muted-foreground">{day}</p>}
               <div className={cn("flex", own && "justify-end")}>
-                <div className={cn("max-w-[82%] rounded-2xl px-4 py-2.5 sm:max-w-[70%]", own ? "rounded-br-md bg-primary text-primary-foreground" : "rounded-bl-md bg-muted")}><p className="whitespace-pre-line [overflow-wrap:anywhere]">{m.body}</p><p className={cn("mt-0.5 text-xs", own ? "opacity-85" : "text-muted-foreground")}>{clock(m.created_at)}{own && m.read_at ? ", read" : ""}</p></div>
+                <div className={cn("max-w-[82%] rounded-lg px-3.5 py-2 sm:max-w-[70%]", own ? "bg-primary text-primary-foreground" : "bg-muted")}><p className="whitespace-pre-line [overflow-wrap:anywhere]">{m.body}</p><p className={cn("mt-0.5 text-xs", own ? "opacity-85" : "text-muted-foreground")}>{clock(m.created_at)}{own && m.read_at ? ", read" : ""}</p></div>
               </div>
             </div>
           );
@@ -73,7 +73,7 @@ export default function Messages() {
     <>
       <div className={cn(id && "hidden md:block")}><PageHeader title="Messages" /></div>
       {!rows.length ? (
-        <div className="panel"><Empty icon={MessageCircle} title="No conversations yet" action={<Button asChild><Link to="/dashboard/discover">Find someone</Link></Button>}>Open a profile in Discover and press Message.</Empty></div>
+        <div className="border-t"><Empty icon={MessageCircle} title="No conversations yet" action={<Button asChild><Link to="/dashboard/discover">Find someone</Link></Button>}>Open a profile in Discover and press Message.</Empty></div>
       ) : (
         <div className="panel flex h-[calc(100dvh-13rem)] min-h-[420px] overflow-hidden md:h-[calc(100dvh-15rem)]">
           <ul aria-label="Conversations" className={cn("w-full shrink-0 overflow-y-auto md:w-72 md:border-r", id && "hidden md:block")}>
@@ -84,7 +84,7 @@ export default function Messages() {
                 <li key={c.id}>
                   <Link to={`/dashboard/messages/${c.id}`} aria-current={c.id === id ? "true" : undefined} className={cn("flex gap-3 border-b px-4 py-3.5 hover:bg-accent focus-visible:ring-inset", c.id === id && "bg-accent")}>
                     <Face person={p} />
-                    <span className="min-w-0 flex-1"><span className="flex items-baseline justify-between gap-2"><span className="truncate font-medium">{p?.name || "Member"}</span><span className="shrink-0 text-xs text-muted-foreground">{ago(c.last_message_at)}</span></span><span className="flex items-center gap-2"><span className={cn("truncate text-sm", unread ? "font-medium" : "text-muted-foreground")}>{c.last_message || "No messages yet"}</span>{unread > 0 && <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-primary"><span className="sr-only">{unread} unread</span></span>}</span></span>
+                    <span className="min-w-0 flex-1"><span className="flex items-baseline justify-between gap-2"><span className="truncate font-medium">{p?.name || "Member"}</span><span className="shrink-0 text-xs text-muted-foreground">{ago(c.last_message_at)}</span></span><span className="flex items-center gap-2"><span className={cn("truncate text-sm", unread ? "font-medium" : "text-muted-foreground")}>{c.last_message || "No messages yet"}</span>{unread > 0 && <span className="ml-auto h-2 w-2 shrink-0 rounded-full bg-brand"><span className="sr-only">{unread} unread</span></span>}</span></span>
                   </Link>
                 </li>
               );

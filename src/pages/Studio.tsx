@@ -1,4 +1,4 @@
-import { Check, CircleAlert, Save, Sparkles, TriangleAlert } from "lucide-react";
+import { Check, CircleAlert, Save, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Answer, copy } from "@/components/app/Answer";
 import { PackMaker } from "@/components/app/PackMaker";
@@ -61,16 +61,16 @@ function Writer({ tool }: { tool: Tool }) {
     return run(() => store().insert("content_items", { user_id: ownerId, title, platform, kind, status: tool.id === "ideas" ? "idea" : "draft", caption: ai.text.slice(0, 5000) }), "Saved in Content");
   };
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.35fr]">
-      <Panel>
-        <h2 className="text-xl font-semibold">{tool.name}</h2><p className="mb-5 mt-1 text-muted-foreground">{tool.blurb}</p>
+    <div className="grid items-start gap-x-12 gap-y-9 lg:grid-cols-[1fr_1.35fr]">
+      <Panel className="border-t-0 pt-0">
+        <h2 className="text-lg font-semibold">{tool.name}</h2><p className="mb-5 mt-1 text-muted-foreground">{tool.blurb}</p>
         <form className="space-y-4" onSubmit={async (e) => { e.preventDefault(); void ai.run(tool.id, { ...input(), ...(tool.ownNumbers && { past_posts: await summary(ownerId, false).catch(() => null) }) }); }}>
           <Fields fields={tool.fields} values={values} set={(k, v) => setValues({ ...values, [k]: v })} />
-          <Submit busy={ai.running} className="w-full">{!ai.running && <Sparkles />}{ai.running ? "Working" : tool.button}</Submit>
+          <Submit busy={ai.running} className="w-full">{ai.running ? "Working" : tool.button}</Submit>
         </form>
       </Panel>
-      <Panel className="min-h-[18rem]">
-        {ai.text || ai.running || ai.error ? <><Answer ai={ai} waiting={tool.waiting} />{ai.text && !ai.running && canEdit && <Button size="sm" className="mt-3" disabled={busy} onClick={save}><Save />Save in Content</Button>}</> : <div className="grid min-h-[15rem] place-items-center text-center text-muted-foreground"><p className="max-w-xs">Your {tool.name.toLowerCase()} appears here. You can save it straight to your content board.</p></div>}
+      <Panel className="border-t-0 pt-0 lg:border-l lg:pl-12 min-h-[18rem]">
+        {ai.text || ai.running || ai.error ? <><Answer ai={ai} waiting={tool.waiting} />{ai.text && !ai.running && canEdit && <Button size="sm" className="mt-3" disabled={busy} onClick={save}><Save />Save in Content</Button>}</> : <div className="text-muted-foreground"><p className="max-w-xs">Your {tool.name.toLowerCase()} appears here. You can save it straight to your content board.</p></div>}
       </Panel>
     </div>
   );
@@ -83,9 +83,9 @@ function Checker() {
   const [error, setError] = useState("");
   const [result, setResult] = useState<Review | null>(null);
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1fr_1.35fr]">
-      <Panel>
-        <h2 className="text-xl font-semibold">Pre-post check</h2><p className="mb-5 mt-1 text-muted-foreground">Compare a paid post with the brand's rules before it goes live.</p>
+    <div className="grid items-start gap-x-12 gap-y-9 lg:grid-cols-[1fr_1.35fr]">
+      <Panel className="border-t-0 pt-0">
+        <h2 className="text-lg font-semibold">Pre-post check</h2><p className="mb-5 mt-1 text-muted-foreground">Compare a paid post with the brand's rules before it goes live.</p>
         <form className="space-y-4" onSubmit={async (e) => {
           e.preventDefault(); setBusy(true); setError(""); setResult(null);
           try { setResult(await shaped("review", values)); } catch (x) { setError(x instanceof Error ? x.message : "The check did not finish. Try again."); } finally { setBusy(false); }
@@ -94,10 +94,10 @@ function Checker() {
           <Submit busy={busy} className="w-full">{busy ? "Checking" : "Check my post"}</Submit>
         </form>
       </Panel>
-      <Panel className="min-h-[18rem]">
+      <Panel className="border-t-0 pt-0 lg:border-l lg:pl-12 min-h-[18rem]">
         <div aria-live="polite">
           {error && <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-          {!result && !error && <div className="grid min-h-[15rem] place-items-center text-center text-muted-foreground"><p className="max-w-xs">{busy ? "Reading your post against the rules…" : "The check reads your words, not your video. It tells you what to look at yourself."}</p></div>}
+          {!result && !error && <div className="text-muted-foreground"><p className="max-w-xs">{busy ? "Reading your post against the rules…" : "The check reads your words, not your video. It tells you what to look at yourself."}</p></div>}
           {result && (
             <div className="space-y-6">
               <div><Tag tone={result.verdict === "ready" ? "good" : "bad"}>{result.verdict === "ready" ? "Ready to post" : "Needs changes"}</Tag><p className="mt-2 text-lg">{result.summary}</p></div>
@@ -118,7 +118,7 @@ export default function Studio() {
   const tool = TOOLS.find((t) => t.id === tab);
   return (
     <>
-      <PageHeader title="AI studio" note="From one idea to a post on your calendar. You get 25 requests a day." />
+      <PageHeader title="AI studio" note="You get 25 requests a day." />
       <div role="group" aria-label="Tool" className="mb-6 flex gap-6 overflow-x-auto border-b">
         {[["pack", "Post pack"], ...TOOLS.map((t) => [t.id, t.name]), ["review", "Pre-post check"]].map(([id, name]) => <button key={id} aria-pressed={id === tab} onClick={() => setTab(id)} className={cn("-mb-px whitespace-nowrap border-b-2 pb-3 pt-1 font-medium transition-colors focus-visible:ring-inset", id === tab ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground")}>{name}</button>)}
       </div>

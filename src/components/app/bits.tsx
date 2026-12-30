@@ -8,7 +8,6 @@ import { LOGOS } from "@/lib/logos";
 import { PLATFORMS } from "@/lib/platforms";
 import type { PlatformId, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { CountUp } from "./motion";
 
 export function useTitle(title: string) {
   useEffect(() => {
@@ -19,7 +18,7 @@ export function useTitle(title: string) {
 export function Mark({ className = "h-7 w-7" }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" className={className} fill="none" strokeWidth="5" strokeLinecap="round" aria-hidden>
-      <path d="M6 5c0 7 10 6 10 14" className="stroke-primary" />
+      <path d="M6 5c0 7 10 6 10 14" className="stroke-brand" />
       <path d="M26 5c0 7-10 6-10 14" className="stroke-peacock" />
       <path d="M16 19v8" className="stroke-marigold" />
     </svg>
@@ -46,34 +45,34 @@ export function PlatformIcon({ id, size = 28, className }: { id: PlatformId; siz
 }
 
 export function Face({ person, size = 40 }: { person?: Pick<Profile, "name" | "avatar_url" | "role"> | null; size?: number }) {
-  const tone = person?.role === "brand" ? "bg-peacock/15 text-peacock" : person?.role === "manager" ? "bg-marigold/20 text-warning" : "bg-primary/10 text-primary";
   const style = { width: size, height: size, fontSize: size * 0.36 };
   return person?.avatar_url ? (
     <img src={person.avatar_url} alt="" referrerPolicy="no-referrer" style={style} className="shrink-0 rounded-full object-cover" />
   ) : (
-    <span aria-hidden style={style} className={cn("grid shrink-0 place-items-center rounded-full font-heading font-semibold", tone)}>{initials(person?.name || "?")}</span>
+    <span aria-hidden style={style} className="grid shrink-0 place-items-center rounded-full bg-secondary font-medium text-secondary-foreground">{initials(person?.name || "?")}</span>
   );
 }
 
-export function PageHeader({ title, children, note }: { title: string; note?: ReactNode; children?: ReactNode }) {
-  useTitle(title);
+export function PageHeader({ title, tab, children, note }: { title: string; tab?: string; note?: ReactNode; children?: ReactNode }) {
+  useTitle(tab ?? title);
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+    <header className="mb-7 flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
       <div className="min-w-0 max-w-2xl">
-        <h1 className="text-[1.75rem] font-bold">{title}</h1>
-        {note && <p className="mt-1 text-muted-foreground">{note}</p>}
+        <h1 className="text-2xl font-semibold leading-10">{title}</h1>
+        {note && <p className="text-muted-foreground">{note}</p>}
       </div>
       {children && <div className="flex flex-wrap items-center gap-2">{children}</div>}
     </header>
   );
 }
 
+/** An open section under a rule. Boxes are kept for things you can pick up, such as a dialog or a conversation. */
 export function Panel({ title, action, children, className }: { title?: ReactNode; action?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cn("panel min-w-0 p-5", className)}>
+    <section className={cn("min-w-0 border-t pt-4", className)}>
       {title && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">{title}</h2>
+        <div className="mb-4 flex min-h-9 flex-wrap items-center justify-between gap-2">
+          <h2 className="font-body text-base font-semibold tracking-normal">{title}</h2>
           {action}
         </div>
       )}
@@ -84,11 +83,11 @@ export function Panel({ title, action, children, className }: { title?: ReactNod
 
 export function Empty({ icon: Icon, title, children, action }: { icon?: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center px-4 py-12 text-center">
+    <div className="flex flex-col items-start py-10">
       {Icon && <Icon className="mb-3 h-6 w-6 text-muted-foreground" aria-hidden />}
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h3 className="font-body font-semibold tracking-normal">{title}</h3>
       {children && <p className="mt-1 max-w-md text-muted-foreground">{children}</p>}
-      {action && <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div>}
+      {action && <div className="mt-4 flex flex-wrap gap-2">{action}</div>}
     </div>
   );
 }
@@ -118,19 +117,18 @@ export function Delta({ value }: { value: number | null }) {
     </span>
   );
 }
-/** Pass a number with its format to have it count up. */
 export function Stat({ label, value, format, children }: { label: string; value: ReactNode; format?: (n: number) => string; children?: ReactNode }) {
   return (
-    <div className="min-w-0 px-4 py-4 sm:px-5">
+    <div className="min-w-0">
       <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="mt-0.5 font-heading text-[1.7rem] font-semibold leading-tight tabular-nums">{format && typeof value === "number" ? <CountUp to={value} format={format} /> : value}</dd>
+      <dd className="mt-0.5 text-xl font-semibold leading-tight tabular-nums">{format && typeof value === "number" ? format(value) : value}</dd>
       {children && <dd className="mt-1">{children}</dd>}
     </div>
   );
 }
-/** Figures sit in one ruled strip instead of separate cards. */
+/** A line of figures. */
 export const Stats = ({ children }: { children: ReactNode }) => (
-  <dl className="panel grid grid-cols-2 overflow-hidden xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none [&>*]:border-border max-xl:[&>*:nth-child(even)]:border-l max-xl:[&>*:nth-child(n+3)]:border-t xl:[&>*+*]:border-l">{children}</dl>
+  <dl className="grid grid-cols-2 gap-x-8 gap-y-5 xl:auto-cols-fr xl:grid-flow-col xl:grid-cols-none">{children}</dl>
 );
 
 export function Segmented<T extends string>({ value, onChange, options, label }: { value: T; onChange: (v: NoInfer<T>) => void; options: [NoInfer<T>, ReactNode][]; label: string }) {
@@ -156,7 +154,7 @@ export function Choices({ value, onChange, options, max }: { value: string[]; on
           <button
             key={o} type="button" aria-pressed={on} disabled={!on && !!max && value.length >= max}
             onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}
-            className={cn("min-h-9 rounded-full border px-3.5 text-sm transition-colors disabled:opacity-40", on ? "border-primary bg-primary/10 font-medium text-primary" : "hover:bg-accent")}
+            className={cn("min-h-9 rounded-md border px-3.5 text-sm transition-colors disabled:opacity-40", on ? "border-primary bg-primary/10 font-medium text-primary" : "hover:bg-accent")}
           >
             {o}
           </button>
@@ -177,9 +175,10 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 }
 type Tone = "neutral" | "good" | "wait" | "bad" | "brand";
 const tones: Record<Tone, string> = {
-  neutral: "bg-muted text-muted-foreground", good: "bg-success/10 text-success", wait: "bg-marigold/20 text-warning", bad: "bg-destructive/10 text-destructive", brand: "bg-primary/10 text-primary",
+  neutral: "text-muted-foreground", good: "text-success", wait: "text-warning", bad: "text-destructive", brand: "text-foreground",
 };
-export const Tag = ({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) => <span className={cn("chip", tones[tone])}>{children}</span>;
+/** A status in words. */
+export const Tag = ({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) => <span className={cn("whitespace-nowrap text-sm font-medium", tones[tone])}>{children}</span>;
 
 export function Modal({ open, onClose, title, note, children, wide }: { open: boolean; onClose: () => void; title: string; note?: string; children: ReactNode; wide?: boolean }) {
   return (

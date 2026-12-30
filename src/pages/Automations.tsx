@@ -21,9 +21,9 @@ export default function Automations() {
     run(() => store().upsert("automation_settings", { user_id: userId!, switched_off: on ? off.filter((x) => x !== id) : [...off, id] }, "user_id"));
   return (
     <>
-      <PageHeader title="Automations" note="The small jobs Yukt does so you do not have to remember them." />
-      <div className="space-y-5">
-        <Panel title="Yours to switch">
+      <PageHeader title="Automations" />
+      <div className="space-y-9">
+        <Panel title="You can switch these off">
           <ul className="-my-1 divide-y">
             {AUTOMATIONS.map((a) => (
               <li key={a.id}>

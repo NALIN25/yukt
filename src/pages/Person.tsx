@@ -1,4 +1,4 @@
-import { ExternalLink, FileSignature, MapPin, MessageCircle, Sparkles, UserPlus } from "lucide-react";
+import { ExternalLink, FileSignature, MapPin, MessageCircle, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Answer } from "@/components/app/Answer";
@@ -34,10 +34,10 @@ export default function Person() {
   return (
     <>
       <header className="mb-7 flex flex-wrap items-start gap-5">
-        <Face person={p} size={84} />
+        <Face person={p} size={64} />
         <div className="min-w-0 flex-1 basis-64">
-          <div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl font-bold">{p.name}</h1>{p.available && <Tag tone="good">{p.role === "brand" ? "Hiring" : "Open to work"}</Tag>}</div>
-          <p className="mt-1 text-lg">{p.headline || ROLES[p.role].name}</p>
+          <div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-semibold">{p.name}</h1>{p.available && <Tag tone="good">{p.role === "brand" ? "Hiring" : "Open to work"}</Tag>}</div>
+          <p className="mt-1">{p.headline || ROLES[p.role].name}</p>
           <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground">
             <span>{ROLES[p.role].name}</span>
             {p.location && <span className="inline-flex items-center gap-1"><MapPin className="h-4 w-4" aria-hidden />{p.location}</span>}
@@ -56,8 +56,8 @@ export default function Person() {
           )}
         </div>
       </header>
-      <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <div className="space-y-5">
+      <div className="grid items-start gap-x-12 gap-y-9 lg:grid-cols-[1.6fr_1fr]">
+        <div className="space-y-9">
           <Panel title="About">
             <p className="whitespace-pre-line [overflow-wrap:anywhere]">{p.bio || "No introduction yet."}</p>
             <dl className="mt-5 grid gap-4 border-t pt-4 sm:grid-cols-3">
@@ -66,9 +66,9 @@ export default function Person() {
               {p.role !== "brand" && <div><dt className="text-sm text-muted-foreground">Work starts from</dt><dd>{p.rate_from ? inr(p.rate_from) : "Ask them"}</dd></div>}
             </dl>
           </Panel>
-          {campaigns.length > 0 && <Panel title="Open campaigns"><ul className="-my-2 divide-y">{campaigns.map((c) => <li key={c.id}><Link className="flex items-center justify-between gap-4 rounded-md py-3 hover:text-primary" to={`/dashboard/campaigns/${c.id}`}><span className="font-medium">{c.title}</span><span className="text-sm text-muted-foreground">{inr(c.total_budget)}</span></Link></li>)}</ul></Panel>}
+          {campaigns.length > 0 && <Panel title="Open campaigns"><ul className="-my-2 divide-y">{campaigns.map((c) => <li key={c.id}><Link className="flex items-center justify-between gap-4 rounded-md py-3 hover:underline" to={`/dashboard/campaigns/${c.id}`}><span className="font-medium">{c.title}</span><span className="text-sm text-muted-foreground">{inr(c.total_budget)}</span></Link></li>)}</ul></Panel>}
           {!own && (
-            <Panel title="Break the ice" action={<Button size="sm" variant="outline" disabled={ai.running} onClick={() => ai.run("pitch", { from: { name: me!.name, role: ROLES[me!.role].name, about: me!.headline, topics: me!.niches }, to: { name: p.name, role: ROLES[p.role].name, about: p.headline, bio: p.bio, topics: p.niches } })}><Sparkles className="text-primary" />Draft a message</Button>}>
+            <Panel title="First message" action={<Button size="sm" variant="outline" disabled={ai.running} onClick={() => ai.run("pitch", { from: { name: me!.name, role: ROLES[me!.role].name, about: me!.headline, topics: me!.niches }, to: { name: p.name, role: ROLES[p.role].name, about: p.headline, bio: p.bio, topics: p.niches } })}>Draft a message</Button>}>
               {ai.text || ai.error || ai.running ? <><Answer ai={ai} waiting="Writing" />{ai.text && !ai.running && <Button size="sm" className="mt-3" disabled={busy} onClick={() => open(p.user_id, ai.text)}>Use this message</Button>}</> : <p className="text-muted-foreground">AI reads both profiles and writes a short first message. You can change it before you send it.</p>}
             </Panel>
           )}

@@ -19,9 +19,9 @@ export default function Settings() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
+      <div className="grid items-start gap-x-12 gap-y-9 lg:grid-cols-[1.6fr_1fr]">
         <Panel title="Public profile"><ProfileForm profile={profile!} label="Save profile" onSaved={reloadProfile} /></Panel>
-        <div className="space-y-5">
+        <div className="space-y-9">
           <Panel title="Private details">
             <p className="mb-4 text-muted-foreground">Kept for your own records. Nobody else on Yukt can see these, not even your team.</p>
             <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run(() => store().upsert("private_details", { user_id: userId!, upi_id: f.upi_id.trim() || null, gstin: f.gstin.trim().toUpperCase() || null, phone: f.phone.trim() || null }, "user_id"), "Saved"); }}>

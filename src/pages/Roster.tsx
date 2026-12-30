@@ -22,13 +22,13 @@ export default function Roster() {
   const busy = rows.filter((r) => r.todo.length).length;
   return (
     <>
-      <PageHeader title="Creators" note="Everyone you manage or pay, with what each one needs from you today.">
+      <PageHeader title="Creators">
         <Button asChild variant="outline"><Link to="/dashboard/discover">Find creators</Link></Button>
       </PageHeader>
       {!rows.length ? (
         <Panel><Empty icon={UsersRound} title="No creators yet" action={<Button asChild><Link to="/dashboard/discover">Find creators</Link></Button>}>When you join someone's team or send a creator an offer, they show up here with their numbers, deadlines and payments.</Empty></Panel>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-9">
           <Stats>
             <Stat label="People" value={rows.length}><span className="text-sm text-muted-foreground">{busy ? `${busy} ${busy === 1 ? "needs" : "need"} something today` : "Nobody is waiting for you"}</span></Stat>
             <Stat label="Combined followers" value={sum(rows, (r) => r.followers)} format={compact} />

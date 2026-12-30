@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Check, Plus, Sparkles } from "lucide-react";
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAuth, useWorkspace } from "@/contexts/AuthContext";
@@ -11,7 +11,7 @@ import { shortDate } from "@/lib/format";
 import { KINDS, PLATFORMS } from "@/lib/platforms";
 import { useAction } from "@/lib/store";
 import { summary } from "@/lib/summary";
-import { PlatformIcon } from "./bits";
+import { Panel, PlatformIcon } from "./bits";
 
 interface Saved { plan: Plan; added: number[] }
 const load = (key: string): Saved | null => {
@@ -65,31 +65,28 @@ export function DailyPlan() {
     if (!demo) keep(key, { plan: data!, added: next });
   };
   return (
-    <section aria-label="Today's plan from AI" aria-busy={isFetching} className="overflow-hidden rounded-xl bg-foreground text-background dark:border dark:bg-card dark:text-foreground">
-      <div className="flex flex-wrap items-start justify-between gap-4 p-5 pb-4 md:p-6 md:pb-5">
-        <div className="min-w-0 flex-1 basis-64">
-          <p className="flex items-center gap-2 text-sm opacity-75"><Sparkles className="h-4 w-4 text-marigold" aria-hidden />Today's plan, from your own numbers{demo && " (example)"}</p>
-          <h2 className="mt-2 max-w-2xl text-xl font-semibold md:text-2xl">{data ? data.headline : error ? "Today's plan did not finish." : go ? <span className="animate-pulse">Reading your last posts…</span> : "Want three posts worth making this week?"}</h2>
-          {!!error && <p role="alert" className="mt-1 text-sm opacity-80">{reason(error)}</p>}
-        </div>
-        {!go && <Button onClick={() => setAsked(true)}>Write today's plan</Button>}
-        {!!error && <Button disabled={isFetching} onClick={() => refetch()}>Try again</Button>}
-        {data && <button className="rounded text-sm underline underline-offset-4 opacity-80 hover:opacity-100" onClick={() => openAssistant("Plan three posts for next week")}>Ask for other ideas</button>}
-      </div>
+    <Panel
+      title={<>Three posts to make next{demo && <span className="font-body text-sm font-normal text-muted-foreground"> (example)</span>}</>}
+      action={!go ? <Button size="sm" variant="outline" onClick={() => setAsked(true)}>Write today's plan</Button>
+        : error ? <Button size="sm" variant="outline" disabled={isFetching} onClick={() => refetch()}>Try again</Button>
+        : data && <button className="text-link text-sm" onClick={() => openAssistant("Plan three posts for next week")}>Ask AI for others</button>}
+    >
+      <p className="max-w-2xl text-muted-foreground" role={error ? "alert" : undefined} aria-busy={isFetching}>
+        {data ? data.headline : error ? `Today's plan did not finish. ${reason(error)}` : go ? "Reading your last posts…" : "AI can plan them from your own numbers."}
+      </p>
       {data && (
-        <ol className="settle grid border-t border-white/15 md:grid-cols-3 max-md:divide-y md:divide-x [&>*]:border-white/15">
+        <ol className="mt-4 divide-y border-t">
           {data.moves.map((m, i) => (
-            <li key={i} className="flex flex-col p-5 md:p-6">
-              <p className="flex items-center gap-2 text-sm opacity-75">{m.platform in PLATFORMS && <PlatformIcon id={m.platform} size={22} className="rounded-md" />}{KINDS[m.kind] ?? "Post"}, {shortDate(inDays(m.in_days))}</p>
-              <h3 className="mt-2 text-lg font-semibold">{m.title}</h3>
-              <p className="mt-1 opacity-90">"{m.opening}"</p>
-              <p className="mt-2 flex-1 text-sm opacity-75">{m.why}</p>
-              {canEdit && (added.includes(i) ? <p className="mt-4 flex h-9 items-center gap-2 text-sm"><Check className="h-4 w-4 text-marigold" aria-hidden />On your calendar</p>
-                : <Button size="sm" className="mt-4 self-start" disabled={busy} onClick={() => add(i)}><Plus />Add to calendar</Button>)}
+            <li key={i} className="grid gap-x-6 gap-y-2 py-4 md:grid-cols-[8rem_minmax(0,1.3fr)_minmax(0,1fr)_9.5rem]">
+              <p className="text-sm"><span className="font-medium">{shortDate(inDays(m.in_days))}</span><span className="flex items-center gap-1.5 text-muted-foreground">{m.platform in PLATFORMS && <PlatformIcon id={m.platform} size={18} className="rounded" />}{KINDS[m.kind] ?? "Post"}</span></p>
+              <div><h3 className="font-body font-medium">{m.title}</h3><p className="text-muted-foreground">Open with: "{m.opening}"</p></div>
+              <p className="text-sm text-muted-foreground">{m.why}</p>
+              {canEdit && (added.includes(i) ? <p className="flex h-9 items-center gap-2 text-sm md:justify-self-end"><Check className="h-4 w-4 text-success" aria-hidden />On your calendar</p>
+                : <Button size="sm" variant="outline" className="justify-self-start md:justify-self-end" disabled={busy} onClick={() => add(i)}>Add to calendar</Button>)}
             </li>
           ))}
         </ol>
       )}
-    </section>
+    </Panel>
   );
 }

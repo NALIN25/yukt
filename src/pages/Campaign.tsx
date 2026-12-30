@@ -1,4 +1,4 @@
-import { ArrowLeft, MessageCircle, Pencil, Sparkles } from "lucide-react";
+import { ArrowLeft, MessageCircle, Pencil } from "lucide-react";
 import { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import { Link, useParams } from "react-router-dom";
@@ -30,7 +30,7 @@ function Apply({ campaign }: { campaign: Row }) {
       <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void run(() => store().insert("campaign_applications", { campaign_id: campaign.id, creator_id: profile!.id, pitch: pitch.trim(), rate: Math.round(Number(rate)) }), "Application sent"); }}>
         <Field label="Why you?">{(id) => <Textarea id={id} required rows={6} maxLength={3000} value={pitch} onChange={(e) => setPitch(e.target.value)} placeholder="One idea, and why your audience fits" />}</Field>
         {ai.error && <p role="alert" className="text-sm text-destructive">{ai.error}</p>}
-        <Button type="button" size="sm" variant="outline" disabled={ai.running} onClick={() => ai.run("pitch", { from: { name: profile!.name, about: profile!.headline, bio: profile!.bio, topics: profile!.niches }, campaign: { title: campaign.title, about: campaign.description, format: campaign.content_format, brief: campaign.guidelines }, notes: pitch })}><Sparkles className="text-primary" />{ai.running ? "Writing…" : "Draft with AI"}</Button>
+        <Button type="button" size="sm" variant="outline" disabled={ai.running} onClick={() => ai.run("pitch", { from: { name: profile!.name, about: profile!.headline, bio: profile!.bio, topics: profile!.niches }, campaign: { title: campaign.title, about: campaign.description, format: campaign.content_format, brief: campaign.guidelines }, notes: pitch })}>{ai.running ? "Writing…" : "Draft with AI"}</Button>
         <Field label="Your rate for this work (₹)" hint="If you are accepted, this becomes the contract amount: 30% after the script, 70% once it is live.">{(id) => <Input id={id} type="number" inputMode="numeric" min={1} max={100000000} required value={rate} onChange={(e) => setRate(e.target.value)} />}</Field>
         <Submit busy={busy || ai.running} className="w-full">Send application</Submit>
       </form>
@@ -63,13 +63,13 @@ export default function Campaign() {
     <>
       <Link to="/dashboard/campaigns" className="mb-4 inline-flex items-center gap-1.5 rounded text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" aria-hidden />All campaigns</Link>
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 max-w-2xl"><div className="flex flex-wrap items-center gap-3"><h1 className="text-3xl font-bold">{c.title}</h1><Tag tone={c.status === "active" ? "good" : "neutral"}>{CAMPAIGN_STATUS[c.status]}</Tag></div>{brand && <p className="mt-2 text-muted-foreground">By <Link className="rounded font-medium text-foreground hover:underline" to={`/dashboard/people/${brand.user_id}`}>{brand.name}</Link></p>}</div>
+        <div className="min-w-0 max-w-2xl"><div className="flex flex-wrap items-center gap-3"><h1 className="text-2xl font-semibold">{c.title}</h1><Tag tone={c.status === "active" ? "good" : "neutral"}>{CAMPAIGN_STATUS[c.status]}</Tag></div>{brand && <p className="mt-2 text-muted-foreground">By <Link className="rounded font-medium text-foreground hover:underline" to={`/dashboard/people/${brand.user_id}`}>{brand.name}</Link></p>}</div>
         {own ? (
           <div className="flex flex-wrap gap-2"><Button variant="outline" onClick={() => setEditing(true)}><Pencil />Edit</Button><Button variant="outline" disabled={busy} onClick={() => run(() => store().update("campaigns", { id: c.id }, { status: c.status === "active" ? "completed" : "active" }), c.status === "active" ? "No longer taking applications" : "Open again")}>{c.status === "active" ? "Finish campaign" : "Open again"}</Button></div>
         ) : brand && <Button variant="outline" onClick={() => open(brand.user_id)}><MessageCircle />Message the brand</Button>}
       </header>
-      <div className="grid items-start gap-5 lg:grid-cols-[1.6fr_1fr]">
-        <div className="min-w-0 space-y-5">
+      <div className="grid items-start gap-x-12 gap-y-9 lg:grid-cols-[1.6fr_1fr]">
+        <div className="min-w-0 space-y-9">
           {own && pending.length > 0 && (
             <Panel title={`${pending.length} ${pending.length === 1 ? "application" : "applications"} to decide`}>
               <ul className="-my-4 divide-y">
@@ -107,7 +107,7 @@ export default function Campaign() {
           <Panel title="About this campaign"><p className="whitespace-pre-line [overflow-wrap:anywhere]">{c.description || "No description."}</p></Panel>
           {c.guidelines && <Panel title="Brief and rules"><div className="prose-yukt"><ReactMarkdown disallowedElements={["img"]}>{c.guidelines.replace(/([^\n])\n(?!\n)/g, "$1  \n")}</ReactMarkdown></div></Panel>}
         </div>
-        <div className="space-y-5">
+        <div className="space-y-9">
           <Panel>
             <dl className="space-y-3">
               {[["Total budget", inr(c.total_budget)], ...(own && agreed ? [["Agreed so far", inr(agreed)]] : []), ["Format", c.content_format], ["Topic", c.niche], ["Finish by", c.deadline && longDate(c.deadline)]].filter(([, v]) => v).map(([k, v]) => <div key={k} className="flex justify-between gap-4"><dt className="text-muted-foreground">{k}</dt><dd className="text-right font-medium">{v}</dd></div>)}

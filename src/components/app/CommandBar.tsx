@@ -1,4 +1,3 @@
-import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CommandDialog, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -24,11 +23,11 @@ export default function CommandBar({ open, onOpenChange }: { open: boolean; onOp
       <CommandInput placeholder="Ask about your accounts, or find a page" value={text} onValueChange={setText} />
       <CommandList className="max-h-[60dvh]">
         <CommandGroup heading="Ask AI">
-          {(word ? [text.trim()] : STARTERS).map((q) => <CommandItem key={q} value={`ask ${q}`} onSelect={() => ask(q)}><Sparkles className="mr-2 text-primary" />{q}</CommandItem>)}
+          {(word ? [text.trim()] : STARTERS).map((q) => <CommandItem key={q} value={`ask ${q}`} onSelect={() => ask(q)}>{q}</CommandItem>)}
         </CommandGroup>
         {pages.length > 0 && (
           <CommandGroup heading="Open">
-            {pages.map((n) => <CommandItem key={n.to} value={`open ${n.to}`} onSelect={() => { onOpenChange(false); go(n.to); }}><n.icon className="mr-2" />{n.name}</CommandItem>)}
+            {pages.map((n) => <CommandItem key={n.to} value={`open ${n.to}`} onSelect={() => { onOpenChange(false); go(n.to); }}>{n.name}</CommandItem>)}
           </CommandGroup>
         )}
       </CommandList>
